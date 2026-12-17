@@ -15,6 +15,8 @@ export const connectDb = (): Promise<typeof mongoose> => {
 
 export interface PlayerDoc {
   nickname: string;
+  username: string;
+  passwordHash: string;
   unlocked: number;
 }
 
@@ -27,7 +29,13 @@ export interface ScoreDoc {
 }
 
 const playerSchema = new Schema<PlayerDoc>(
-  { nickname: { type: String, required: true }, unlocked: { type: Number, default: 0 } },
+  {
+    nickname: { type: String, required: true },
+    // Lowercased login key. Sparse so pre-login guest records do not collide.
+    username: { type: String, required: true, unique: true, sparse: true },
+    passwordHash: { type: String, required: true, select: false },
+    unlocked: { type: Number, default: 0 },
+  },
   { timestamps: true },
 );
 

@@ -41,7 +41,8 @@ const request = async <T>(path: string, { token, body }: { token?: string; body?
 };
 
 export const api = {
-  register: (nickname: string) => request<Session>("/players", { body: { nickname } }),
+  register: (username: string, password: string) => request<Session>("/auth/register", { body: { username, password } }),
+  login: (username: string, password: string) => request<Session>("/auth/login", { body: { username, password } }),
   progress: (token: string) => request<Progress>("/progress", { token }),
   submitRun: (token: string, run: Run) => request<{ score: number }>("/runs", { token, body: run }),
   leaderboard: (level: number) => request<{ entries: LeaderboardEntry[] }>(`/leaderboard/${level}`),

@@ -1,10 +1,10 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { LEVELS } from "../../../shared/levels";
 import type { Run } from "../../../shared/rules";
-import { api } from "../api";
 import { bindAudio, playMusic } from "../game/audio";
 import { AudioToggles } from "./AudioToggles";
-import { loadSave, recordRun, setSession, sync } from "../store";
+import { AuthForm } from "./AuthForm";
+import { loadSave, logout, recordRun, setSession, sync } from "../store";
 import { Leaderboard } from "./Leaderboard";
 
 const GameView = lazy(() => import("./GameView").then((module) => ({ default: module.GameView })));
@@ -42,19 +42,11 @@ export const App = () => {
   const inGame = screen.name === "play";
   useEffect(() => (inGame ? undefined : playMusic("menu")), [inGame]);
 
-  const [nickname, setNickname] = useState("");
-  const [formState, setFormState] = useState<"idle" | "saving" | "error">("idle");
-
-  const register = async (event: FormEvent) => {
-    event.preventDefault();
-    setFormState("saving");
-    try {
-      setSave(setSession(await api.register(nickname)));
-      setFormState("idle");
-      void runSync();
-    } catch {
-      setFormState("error");
-    }
+  const handleLogout = () => {
+    const unsynced = loadSave().pending.length;
+    if (unsynced > 0 && !window.confirm(`${unsynced} unsynced run(s) will be lost. Log out?`)) return;
+    setSave(logout());
+    setSyncState("idle");
   };
 
   const play = (level: number, attempt = 0) => setScreen({ name: "play", level, attempt });
@@ -80,13 +72,17 @@ export const App = () => {
     <main className="screen">
       <h1>Tidecoat</h1>
       {save.session ? (
-        <p>{save.session.nickname}{syncState === "syncing" ? " · syncing…" : syncState === "offline" ? " · offline, saved locally" : ""}</p>
+        <div className="row">
+          <p>{save.session.nickname}{syncState === "syncing" ? " · syncing…" : syncState === "offline" ? " · offline, saved locally" : ""}</p>
+          <button onClick={handleLogout}>Log out</button>
+        </div>
       ) : (
-        <form className="row" onSubmit={register}>
-          <input value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="Nickname" aria-label="Nickname" minLength={2} maxLength={16} required />
-          <button disabled={formState === "saving"}>{formState === "saving" ? "Saving…" : "Join leaderboard"}</button>
-          {formState === "error" && <span role="alert">Could not register.</span>}
-        </form>
+        <AuthForm
+          onSession={(session) => {
+            setSave(setSession(session));
+            void runSync();
+          }}
+        />
       )}
       <div className="row">
         {LEVELS.map(({ name }, index) => (

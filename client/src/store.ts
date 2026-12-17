@@ -4,11 +4,12 @@ import { api, ApiError, type Progress, type Session } from "./api";
 
 interface SaveData extends Progress {
   session: Session | null;
+  owner: string | null;
   pending: Run[];
 }
 
 const KEY = "tidecoat-save-v1";
-const EMPTY: SaveData = { session: null, unlocked: 0, best: {}, pending: [] };
+const EMPTY: SaveData = { session: null, owner: null, unlocked: 0, best: {}, pending: [] };
 
 export const loadSave = (): SaveData => {
   try {
@@ -28,7 +29,23 @@ const writeSave = (patch: Partial<SaveData>): SaveData => {
   return next;
 };
 
-export const setSession = (session: Session): SaveData => writeSave({ session });
+let syncing: Promise<SaveData> | null = null;
+
+export const setSession = (session: Session): SaveData => {
+  const { owner } = loadSave();
+  const nickname = session.nickname.toLowerCase();
+  syncing = null;
+  // Guest progress carries into the first account; another account's progress never does.
+  const reset = owner && owner !== nickname ? EMPTY : {};
+  return writeSave({ ...reset, session, owner: nickname });
+};
+
+export const logout = (): SaveData => {
+  syncing = null;
+  return writeSave(EMPTY);
+};
+
+const isCurrent = (token: string): boolean => loadSave().session?.token === token;
 
 export const recordRun = (run: Run): SaveData => {
   const { unlocked, best, pending } = loadSave();
@@ -39,37 +56,38 @@ export const recordRun = (run: Run): SaveData => {
   });
 };
 
-const flushPending = async (): Promise<void> => {
-  const { session } = loadSave();
-  if (!session) return;
-  for (let run = loadSave().pending[0]; run; run = loadSave().pending[0]) {
+const flushPending = async (token: string): Promise<void> => {
+  for (let run = loadSave().pending[0]; run && isCurrent(token); run = loadSave().pending[0]) {
     try {
-      await api.submitRun(session.token, run);
+      await api.submitRun(token, run);
     } catch (error) {
       // A rejected run will never succeed on retry, so drop it; anything else stays queued.
       if (!(error instanceof ApiError && [400, 422].includes(error.status))) throw error;
     }
-    writeSave({ pending: loadSave().pending.slice(1) });
+    if (isCurrent(token)) writeSave({ pending: loadSave().pending.slice(1) });
   }
 };
 
-let syncing: Promise<SaveData> | null = null;
-
-const pullAndMerge = async (): Promise<SaveData> => {
-  await flushPending();
-  const { session, unlocked, best } = loadSave();
-  if (!session) return loadSave();
-  const remote = await api.progress(session.token);
+const pullAndMerge = async (token: string): Promise<SaveData> => {
+  await flushPending(token);
+  const remote = await api.progress(token);
+  // The player may have logged out or switched accounts while the request was in flight.
+  if (!isCurrent(token)) return loadSave();
+  const { unlocked, best } = loadSave();
   const merged = { ...best };
   for (const [level, score] of Object.entries(remote.best)) merged[level] = Math.max(merged[level] ?? 0, score);
   return writeSave({ unlocked: Math.max(unlocked, remote.unlocked), best: merged });
 };
 
 export const sync = (): Promise<SaveData> => {
-  syncing ??= pullAndMerge()
+  const token = loadSave().session?.token;
+  if (!token) return Promise.resolve(loadSave());
+  syncing ??= pullAndMerge(token)
     .catch((error: unknown) => {
-      // Stale token (e.g. rotated secret): drop it so the player can register again.
-      if (error instanceof ApiError && error.status === 401) return writeSave({ session: null });
+      // Expired or invalid session: keep local progress and ask the player to log in again.
+      if (error instanceof ApiError && error.status === 401) {
+        return isCurrent(token) ? writeSave({ session: null }) : loadSave();
+      }
       throw error;
     })
     .finally(() => {

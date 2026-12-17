@@ -2,11 +2,13 @@ import express, { type ErrorRequestHandler, type RequestHandler } from "express"
 import { z } from "zod";
 import { LEVELS } from "../../shared/levels.js";
 import { computeScore, isPlausibleRun } from "../../shared/rules.js";
-import { issueToken, verifyToken } from "./auth.js";
+import { hashPassword, issueToken, verifyPassword, verifyToken } from "./auth.js";
 import { connectDb, Player, Score } from "./db.js";
+import { createThrottle } from "./throttle.js";
 
-const nicknameSchema = z.object({
-  nickname: z.string().trim().min(2).max(16).regex(/^[\p{L}\p{N} _-]+$/u),
+const credentialsSchema = z.object({
+  username: z.string().trim().regex(/^[A-Za-z0-9_]{3,16}$/),
+  password: z.string().min(8).max(72),
 });
 const levelSchema = z.coerce.number().int().min(0).max(LEVELS.length - 1);
 const runSchema = z.object({
@@ -34,7 +36,14 @@ const requirePlayer = async (header: string | undefined) => {
   return player;
 };
 
+const loginThrottle = createThrottle(10);
+const registerThrottle = createThrottle(10);
+
+const isDuplicateKey = (error: unknown): boolean =>
+  typeof error === "object" && error !== null && "code" in error && error.code === 11000;
+
 const app = express();
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "4kb" }));
 
 app.get("/api/health", (_request, response) => {
@@ -43,10 +52,29 @@ app.get("/api/health", (_request, response) => {
 
 app.use("/api", withDb);
 
-app.post("/api/players", async (request, response) => {
-  const { nickname } = nicknameSchema.parse(request.body);
-  const player = await Player.create({ nickname });
-  response.status(201).json({ token: issueToken(player.id), nickname });
+app.post("/api/auth/register", async (request, response) => {
+  const { username, password } = credentialsSchema.parse(request.body);
+  if (!registerThrottle.allow(request.ip ?? "")) throw new HttpError(429, "Too many attempts, try later");
+  const passwordHash = await hashPassword(password);
+  const player = await Player.create({ nickname: username, username: username.toLowerCase(), passwordHash }).catch(
+    (error: unknown) => {
+      throw isDuplicateKey(error) ? new HttpError(409, "Username taken") : error;
+    },
+  );
+  response.status(201).json({ token: issueToken(player.id), nickname: player.nickname });
+});
+
+app.post("/api/auth/login", async (request, response) => {
+  const { username, password } = credentialsSchema.parse(request.body);
+  const key = username.toLowerCase();
+  const throttleKey = `${request.ip}|${key}`;
+  if (!loginThrottle.allow(throttleKey)) throw new HttpError(429, "Too many attempts, try later");
+  const player = await Player.findOne({ username: key }).select("+passwordHash");
+  if (!player || !(await verifyPassword(password, player.passwordHash))) {
+    throw new HttpError(401, "Wrong username or password");
+  }
+  loginThrottle.reset(throttleKey);
+  response.json({ token: issueToken(player.id), nickname: player.nickname });
 });
 
 app.get("/api/progress", async (request, response) => {

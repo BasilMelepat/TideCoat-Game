@@ -33,6 +33,10 @@ for row, items in enumerate(rows):
         sheet.alpha_composite(frame, (col * CELL_W + CELL_W // 2 - anchor, row * CELL_H + CELL_H - 2 - frame.height))
 sheet.save(out / "hero.png", optimize=True)
 
+favicon = Image.new("RGBA", (51, 51), "#16223f")
+favicon.alpha_composite(sheet.crop((15, 14, 66, 65)))
+favicon.resize((48, 48), Image.LANCZOS).save(out / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+
 portrait = sheet.crop((14, 12, 66, 64))
 for size in (192, 512):
     icon = Image.new("RGBA", (size, size), "#16223f")
