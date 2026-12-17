@@ -5,6 +5,8 @@ Run: `npm install`, copy `.env.example` to `.env`, then `npm run dev:server` and
 Deploy (Render): New > Blueprint, select the repo, enter `MONGODB_URI`.
 Allow the service's outbound IP ranges in MongoDB Atlas Network Access.
 
+Audio is synthesized at runtime (`client/src/game/audio.ts`); there are no sound files.
+
 Controls: arrows / WASD + Space, or on-screen buttons. Stomp enemies; the boss takes three stomps.
 
 `tools/slice_sprites.py` regenerates `hero.png` and icons from the source sheet.

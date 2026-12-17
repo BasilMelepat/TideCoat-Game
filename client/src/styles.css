@@ -10,8 +10,10 @@ button[aria-pressed="true"] { background: #2e6f86; }
 .level { display: grid; gap: 4px; min-width: 180px; }
 .game { position: fixed; inset: 0; touch-action: none; }
 .canvas-host { width: 100%; height: 100%; }
-.hud { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; gap: 16px; align-items: center; font-weight: 700; text-shadow: 0 1px 3px #000; }
-.hud button { margin-left: auto; }
+.hud { position: absolute; z-index: 1; top: max(8px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; gap: 16px; align-items: center; font-weight: 700; text-shadow: 0 1px 3px #000; }
+.hud-actions { display: flex; gap: 8px; margin-left: auto; }
+.audio-toggles { display: flex; gap: 8px; }
+.hud .audio-toggles button { font-size: 13px; }
 .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0b1020cc; }
 .touch { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); width: 76px; height: 76px; border-radius: 50%; background: #1f315799; font-size: 24px; touch-action: none; }
 .touch-left { left: max(16px, env(safe-area-inset-left)); }

@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from
 import { LEVELS } from "../../../shared/levels";
 import type { Run } from "../../../shared/rules";
 import { api } from "../api";
+import { bindAudio, playMusic } from "../game/audio";
+import { AudioToggles } from "./AudioToggles";
 import { loadSave, recordRun, setSession, sync } from "../store";
 import { Leaderboard } from "./Leaderboard";
 
@@ -35,6 +37,10 @@ export const App = () => {
     setSave(recordRun(run));
     void runSync();
   }, [runSync]);
+
+  useEffect(bindAudio, []);
+  const inGame = screen.name === "play";
+  useEffect(() => (inGame ? undefined : playMusic("menu")), [inGame]);
 
   const [nickname, setNickname] = useState("");
   const [formState, setFormState] = useState<"idle" | "saving" | "error">("idle");
@@ -91,6 +97,7 @@ export const App = () => {
         ))}
       </div>
       <button onClick={() => setScreen({ name: "scores" })}>Leaderboard</button>
+      <AudioToggles />
       <small>v{__APP_VERSION__}</small>
     </main>
   );

@@ -2,8 +2,10 @@ import Phaser from "phaser";
 import { useEffect, useState, type PointerEvent } from "react";
 import { LEVELS, PHYSICS, ROWS, TILE } from "../../../shared/levels";
 import { computeScore, MAX_HEARTS, type Run } from "../../../shared/rules";
+import { playMusic, type Track } from "../game/audio";
 import { bindKeyboard, controls, releaseAll, type Control } from "../game/controls";
 import { LevelScene, type SceneEvents } from "../game/LevelScene";
+import { AudioToggles } from "./AudioToggles";
 
 type Status = "loading" | "playing" | "paused" | "won" | "lost" | "error";
 type Hud = Parameters<SceneEvents["onHud"]>[0];
@@ -85,6 +87,8 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
     return () => document.removeEventListener("visibilitychange", pause);
   });
 
+  useEffect(() => (status === "playing" ? playMusic(level as Track) : undefined), [status, level]);
+
   const togglePause = () => {
     const paused = status === "paused";
     releaseAll();
@@ -103,7 +107,10 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
         <span aria-label={`${hud.hearts} hearts`}>{"♥".repeat(Math.max(0, hud.hearts))}</span>
         <span>◆ {hud.shards}/{definition.shards.length}</span>
         {hud.bossHp !== null && <span>Warden {"●".repeat(hud.bossHp)}</span>}
-        {(status === "playing" || status === "paused") && <button onClick={togglePause}>{status === "paused" ? "▶" : "Ⅱ"}</button>}
+        <div className="hud-actions">
+          <AudioToggles />
+          {(status === "playing" || status === "paused") && <button onClick={togglePause}>{status === "paused" ? "▶" : "Ⅱ"}</button>}
+        </div>
       </header>
       {status === "playing" && (
         <>

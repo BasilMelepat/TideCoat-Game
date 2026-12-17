@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { GROUND_ROW, LEVELS, PHYSICS, ROWS, TILE, type Level } from "../../../shared/levels";
 import { MAX_HEARTS, type Run } from "../../../shared/rules";
+import { playEffect } from "./audio";
 import { Hero } from "./Hero";
 import { createTextures } from "./textures";
 
@@ -133,12 +134,14 @@ export class LevelScene extends Phaser.Scene {
       this.physics.add.overlap(this.hero, shard, () => {
         shard.destroy();
         this.shards++;
+        playEffect("shard");
         this.emitHud();
       });
     }
     for (const x of this.level.checkpoints) {
       const flag = this.physics.add.staticSprite(x * TILE, GROUND_ROW * TILE - 24, "flag").setTint(0x8899aa);
       this.physics.add.overlap(this.hero, flag, () => {
+        if (flag.tintTopLeft !== 0x6ee7b7) playEffect("checkpoint");
         flag.setTint(0x6ee7b7);
         this.spawn.set(Math.max(this.spawn.x, flag.x), (GROUND_ROW - 2) * TILE);
       });
@@ -161,6 +164,7 @@ export class LevelScene extends Phaser.Scene {
       this.physics.add.overlap(this.hero, walker, () => {
         if (this.isStomp(walker)) {
           walker.disableBody(true, true);
+          playEffect("stomp");
           this.hero.bounce();
         } else this.damage(false);
       });
@@ -210,6 +214,7 @@ export class LevelScene extends Phaser.Scene {
     this.hero.bounce();
     if (stunned) return;
     this.bossHp--;
+    playEffect("bossHit");
     this.bossSafeUntil = this.time.now + INVULNERABLE_MS;
     if (this.bossHp === 0) {
       boss.disableBody(true, true);
@@ -224,9 +229,11 @@ export class LevelScene extends Phaser.Scene {
     if (this.time.now < this.safeUntil && !fellOut) return;
     this.safeUntil = this.time.now + INVULNERABLE_MS;
     this.hearts--;
+    playEffect("hurt");
     this.emitHud();
     if (this.hearts <= 0) {
       this.finish();
+      playEffect("lose");
       this.events_.onLose();
       return;
     }
@@ -241,6 +248,7 @@ export class LevelScene extends Phaser.Scene {
   private win(): void {
     if (this.finished) return;
     this.finish();
+    playEffect("win");
     this.events_.onWin({ level: this.levelIndex, shards: this.shards, hearts: this.hearts, timeMs: Math.round(this.elapsed) });
   }
 

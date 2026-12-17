@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { PHYSICS } from "../../../shared/levels";
+import { playEffect } from "./audio";
 import { controls } from "./controls";
 
 const ACCELERATION = 620;
@@ -53,6 +54,7 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     this.buffer = controls.jump && !this.jumpHeld ? BUFFER_MS : this.buffer - delta;
     if (this.buffer > 0 && this.coyote > 0) {
       this.setVelocityY(-PHYSICS.jumpVelocity);
+      playEffect("jump");
       this.buffer = this.coyote = 0;
     }
     // Releasing early cuts the ascent, giving variable jump height.
