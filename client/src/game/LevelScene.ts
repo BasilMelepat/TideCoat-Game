@@ -3,17 +3,21 @@ import { GROUND_ROW, LEVELS, PHYSICS, ROWS, TILE, type Level } from "../../../sh
 import { MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playEffect } from "./audio";
 import { Hero } from "./Hero";
+import { seenScenes, type SceneId } from "./story";
 import { createTextures } from "./textures";
 
 export interface SceneEvents {
   onReady: () => void;
   onHud: (hud: { hearts: number; shards: number; bossHp: number | null }) => void;
+  onStory: (scene: SceneId) => void;
   onWin: (run: Run) => void;
   onLose: () => void;
   onError: (message: string) => void;
 }
 
 const BOSS_HP = 3;
+// Slightly beyond the boss's 420px aggro range, so it speaks before it charges.
+const BOSS_STORY_RANGE = 430;
 const INVULNERABLE_MS = 1200;
 
 type ArcadeSprite = Phaser.Physics.Arcade.Sprite;
@@ -69,6 +73,7 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, worldWidth, worldHeight).startFollow(this.hero, true, 0.12, 0.12);
     this.emitHud();
     this.events_.onReady();
+    if (this.levelIndex === 0) this.tell("intro");
   }
 
   override update(_time: number, delta: number): void {
@@ -187,9 +192,17 @@ export class LevelScene extends Phaser.Scene {
     this.boss = boss;
   }
 
+  private tell(scene: SceneId): void {
+    if (seenScenes.has(scene)) return;
+    seenScenes.add(scene);
+    this.scene.pause();
+    this.events_.onStory(scene);
+  }
+
   private updateBoss(): void {
     const { boss } = this;
     if (!boss?.active) return;
+    if (Math.abs(this.hero.x - boss.x) < BOSS_STORY_RANGE) this.tell("boss");
     const distance = this.hero.x - boss.x;
     const speed = 60 + (BOSS_HP - this.bossHp) * 35;
     const stunned = this.time.now < this.bossSafeUntil;

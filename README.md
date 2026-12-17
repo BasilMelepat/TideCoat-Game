@@ -1,4 +1,6 @@
-# Tidecoat
+# TideCoat
+
+Developed by HasBas Games.
 
 Run: `npm install`, copy `.env.example` to `.env`, then `npm run dev:server` and `npm run dev:client`.
 

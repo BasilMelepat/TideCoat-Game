@@ -12,13 +12,14 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       workbox: {
-        globPatterns: ["**/*.{js,css,html,png,ico}"],
+        globPatterns: ["**/*.{js,css,html,png,ico,woff2}"],
         maximumFileSizeToCacheInBytes: 3_000_000,
         navigateFallbackDenylist: [/^\/api/],
       },
       manifest: {
-        name: "Tidecoat",
-        short_name: "Tidecoat",
+        name: "TideCoat",
+        short_name: "TideCoat",
+        description: "A 2D platformer by HasBas Games",
         display: "fullscreen",
         orientation: "landscape",
         background_color: "#16223f",

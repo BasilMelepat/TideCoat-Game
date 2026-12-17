@@ -5,9 +5,11 @@ import { computeScore, MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playMusic, type Track } from "../game/audio";
 import { bindKeyboard, controls, releaseAll, type Control } from "../game/controls";
 import { LevelScene, type SceneEvents } from "../game/LevelScene";
+import type { SceneId } from "../game/story";
 import { AudioToggles } from "./AudioToggles";
+import { DialogueBox } from "./DialogueBox";
 
-type Status = "loading" | "playing" | "paused" | "won" | "lost" | "error";
+type Status = "loading" | "playing" | "story" | "paused" | "won" | "lost" | "error";
 type Hud = Parameters<SceneEvents["onHud"]>[0];
 
 interface Props {
@@ -46,6 +48,7 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
   const [game, setGame] = useState<Phaser.Game | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [hud, setHud] = useState<Hud>({ hearts: MAX_HEARTS, shards: 0, bossHp: null });
+  const [story, setStory] = useState<SceneId | null>(null);
   const [result, setResult] = useState<Run | null>(null);
 
   useEffect(() => {
@@ -54,6 +57,11 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
     const scene = new LevelScene(level, {
       onReady: () => setStatus("playing"),
       onHud: setHud,
+      onStory: (next) => {
+        releaseAll();
+        setStory(next);
+        setStatus("story");
+      },
       onWin: (run) => {
         setResult(run);
         setStatus("won");
@@ -87,7 +95,14 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
     return () => document.removeEventListener("visibilitychange", pause);
   });
 
-  useEffect(() => (status === "playing" ? playMusic(level as Track) : undefined), [status, level]);
+  const musicOn = status === "playing" || status === "story";
+  useEffect(() => (musicOn ? playMusic(level as Track) : undefined), [musicOn, level]);
+
+  const endStory = () => {
+    releaseAll();
+    game?.scene.resume("level");
+    setStatus("playing");
+  };
 
   const togglePause = () => {
     const paused = status === "paused";
@@ -119,7 +134,8 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
           <TouchButton control="jump" label="▲" />
         </>
       )}
-      {status !== "playing" && (
+      {status === "story" && story && <DialogueBox key={story} scene={story} onDone={endStory} />}
+      {status !== "playing" && status !== "story" && (
         <section className="overlay" role="dialog">
           {status === "loading" && <p>Loading…</p>}
           {status === "error" && <p role="alert">Failed to load the level.</p>}

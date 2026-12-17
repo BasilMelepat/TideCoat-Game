@@ -1,7 +1,9 @@
 import { Component, StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./ui/App";
+import "@fontsource-variable/valley-sans/wght.css";
 import "./styles.css";
+import "./menu.css";
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
