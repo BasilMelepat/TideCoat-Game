@@ -1,0 +1,137 @@
+import Phaser from "phaser";
+import { useEffect, useState, type PointerEvent } from "react";
+import { LEVELS, PHYSICS, ROWS, TILE } from "../../../shared/levels";
+import { computeScore, MAX_HEARTS, type Run } from "../../../shared/rules";
+import { bindKeyboard, controls, releaseAll, type Control } from "../game/controls";
+import { LevelScene, type SceneEvents } from "../game/LevelScene";
+
+type Status = "loading" | "playing" | "paused" | "won" | "lost" | "error";
+type Hud = Parameters<SceneEvents["onHud"]>[0];
+
+interface Props {
+  level: number;
+  onWin: (run: Run) => void;
+  onExit: () => void;
+  onRetry: () => void;
+  onNext: () => void;
+}
+
+const TouchButton = ({ control, label }: { control: Control; label: string }) => {
+  const set = (pressed: boolean) => (event: PointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    // Release implicit capture so a thumb can slide between left and right.
+    if (pressed) event.currentTarget.releasePointerCapture(event.pointerId);
+    controls[control] = pressed;
+  };
+  return (
+    <button
+      className={`touch touch-${control}`}
+      aria-label={control}
+      onPointerDown={set(true)}
+      onPointerEnter={(event) => event.buttons > 0 && set(true)(event)}
+      onPointerUp={set(false)}
+      onPointerLeave={set(false)}
+      onPointerCancel={set(false)}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      {label}
+    </button>
+  );
+};
+
+export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const [game, setGame] = useState<Phaser.Game | null>(null);
+  const [status, setStatus] = useState<Status>("loading");
+  const [hud, setHud] = useState<Hud>({ hearts: MAX_HEARTS, shards: 0, bossHp: null });
+  const [result, setResult] = useState<Run | null>(null);
+
+  useEffect(() => {
+    if (!host) return;
+    const unbind = bindKeyboard();
+    const scene = new LevelScene(level, {
+      onReady: () => setStatus("playing"),
+      onHud: setHud,
+      onWin: (run) => {
+        setResult(run);
+        setStatus("won");
+        onWin(run);
+      },
+      onLose: () => setStatus("lost"),
+      onError: () => setStatus("error"),
+    });
+    const instance = new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: host,
+      width: 960,
+      height: ROWS * TILE,
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      physics: { default: "arcade", arcade: { gravity: { x: 0, y: PHYSICS.gravity } } },
+      scene,
+    });
+    setGame(instance);
+    return () => {
+      unbind();
+      instance.destroy(true);
+    };
+    // onWin is intentionally excluded: recreating the game on parent re-render would restart the level.
+  }, [host, level]);
+
+  useEffect(() => {
+    const pause = () => {
+      if (document.hidden && status === "playing") togglePause();
+    };
+    document.addEventListener("visibilitychange", pause);
+    return () => document.removeEventListener("visibilitychange", pause);
+  });
+
+  const togglePause = () => {
+    const paused = status === "paused";
+    releaseAll();
+    if (paused) game?.scene.resume("level");
+    else game?.scene.pause("level");
+    setStatus(paused ? "playing" : "paused");
+  };
+
+  const definition = LEVELS[level]!;
+  const isLast = level === LEVELS.length - 1;
+
+  return (
+    <main className="game">
+      <div ref={setHost} className="canvas-host" />
+      <header className="hud">
+        <span aria-label={`${hud.hearts} hearts`}>{"♥".repeat(Math.max(0, hud.hearts))}</span>
+        <span>◆ {hud.shards}/{definition.shards.length}</span>
+        {hud.bossHp !== null && <span>Warden {"●".repeat(hud.bossHp)}</span>}
+        {(status === "playing" || status === "paused") && <button onClick={togglePause}>{status === "paused" ? "▶" : "Ⅱ"}</button>}
+      </header>
+      {status === "playing" && (
+        <>
+          <TouchButton control="left" label="◀" />
+          <TouchButton control="right" label="▶" />
+          <TouchButton control="jump" label="▲" />
+        </>
+      )}
+      {status !== "playing" && (
+        <section className="overlay" role="dialog">
+          {status === "loading" && <p>Loading…</p>}
+          {status === "error" && <p role="alert">Failed to load the level.</p>}
+          {status === "paused" && <h2>Paused</h2>}
+          {status === "lost" && <h2>Out of hearts</h2>}
+          {status === "won" && result && (
+            <>
+              <h2>{isLast ? "The tide is free" : "Level clear"}</h2>
+              <p>Score {computeScore(result)} · {(result.timeMs / 1000).toFixed(1)}s</p>
+            </>
+          )}
+          <div className="row">
+            {status === "paused" && <button onClick={togglePause}>Resume</button>}
+            {status === "won" && !isLast && <button onClick={onNext}>Next level</button>}
+            {status !== "loading" && <button onClick={onRetry}>Restart</button>}
+            <button onClick={onExit}>Menu</button>
+          </div>
+        </section>
+      )}
+    </main>
+  );
+};

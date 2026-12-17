@@ -1,0 +1,20 @@
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: #16223f; color: #f4f1e8; font: 16px system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+button, input { font: inherit; color: inherit; border: 2px solid #5fb6c9; border-radius: 8px; padding: 8px 14px; background: #1f3157; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: default; }
+button[aria-pressed="true"] { background: #2e6f86; }
+.screen { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 16px; overflow: auto; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.level { display: grid; gap: 4px; min-width: 180px; }
+.game { position: fixed; inset: 0; touch-action: none; }
+.canvas-host { width: 100%; height: 100%; }
+.hud { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; gap: 16px; align-items: center; font-weight: 700; text-shadow: 0 1px 3px #000; }
+.hud button { margin-left: auto; }
+.overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0b1020cc; }
+.touch { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); width: 76px; height: 76px; border-radius: 50%; background: #1f315799; font-size: 24px; touch-action: none; }
+.touch-left { left: max(16px, env(safe-area-inset-left)); }
+.touch-right { left: calc(max(16px, env(safe-area-inset-left)) + 90px); }
+.touch-jump { right: max(20px, env(safe-area-inset-right)); width: 88px; height: 88px; }
+@media (hover: hover) and (pointer: fine) { .touch { display: none; } }
