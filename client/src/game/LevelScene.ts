@@ -4,6 +4,7 @@ import { MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playEffect } from "./audio";
 import { Hero } from "./Hero";
 import { seenScenes, type SceneId } from "./story";
+import { createSlimeAnimations } from "./slime";
 import { createTextures } from "./textures";
 
 export interface SceneEvents {
@@ -19,6 +20,7 @@ const BOSS_HP = 3;
 // Slightly beyond the boss's 420px aggro range, so it speaks before it charges.
 const BOSS_STORY_RANGE = 430;
 const INVULNERABLE_MS = 1200;
+const STAR_MS = 6000;
 
 type ArcadeSprite = Phaser.Physics.Arcade.Sprite;
 
@@ -36,6 +38,8 @@ export class LevelScene extends Phaser.Scene {
   private elapsed = 0;
   private safeUntil = 0;
   private bossSafeUntil = 0;
+  private starMs = 0;
+  private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private finished = false;
 
   constructor(private readonly levelIndex: number, private readonly events_: SceneEvents) {
@@ -51,6 +55,7 @@ export class LevelScene extends Phaser.Scene {
     if (!this.textures.exists("hero")) return;
     this.level = LEVELS[this.levelIndex]!;
     createTextures(this);
+    createSlimeAnimations(this);
 
     const worldWidth = this.level.width * TILE;
     const worldHeight = ROWS * TILE;
@@ -58,6 +63,9 @@ export class LevelScene extends Phaser.Scene {
     this.physics.world.setBoundsCollision(true, true, true, false);
     this.paintBackground(worldHeight);
 
+    this.sparks = this.add
+      .particles(0, 0, "spark", { speed: { min: 60, max: 170 }, lifespan: 420, scale: { start: 1, end: 0 }, emitting: false })
+      .setDepth(6);
     const solids = this.buildTerrain();
     this.spawn.set(2 * TILE, (GROUND_ROW - 2) * TILE);
     this.hero = new Hero(this, this.spawn.x, this.spawn.y);
@@ -80,11 +88,13 @@ export class LevelScene extends Phaser.Scene {
     if (this.finished || !this.hero) return;
     this.elapsed += delta;
     this.hero.step(delta);
+    this.updateStar(delta);
 
-    for (const walker of this.walkers.filter((w) => w.active)) {
+    for (const walker of this.walkers.filter((w) => w.body?.enable)) {
       const { min, max } = walker.data.values as { min: number; max: number };
       if (walker.x <= min) walker.setVelocityX(60);
       else if (walker.x >= max) walker.setVelocityX(-60);
+      walker.setFlipX((walker.body?.velocity.x ?? 0) < 0);
     }
     for (const mover of this.movers) {
       const { min, max } = mover.data.values as { min: number; max: number };
@@ -133,16 +143,55 @@ export class LevelScene extends Phaser.Scene {
     return solids;
   }
 
-  private buildPickups(): void {
-    for (const [x, row] of this.level.shards) {
-      const shard = this.physics.add.staticSprite((x + 0.5) * TILE, (row + 0.5) * TILE, "shard");
-      this.physics.add.overlap(this.hero, shard, () => {
-        shard.destroy();
-        this.shards++;
-        playEffect("shard");
+  private addPickups(points: Level["shards"], texture: "coin" | "heart" | "star", collect: () => void): void {
+    for (const [x, row] of points) {
+      const item = this.physics.add.staticSprite((x + 0.5) * TILE, (row + 0.5) * TILE, texture);
+      // Horizontal squash reads as a spin; the static body keeps its original size.
+      this.tweens.add({ targets: item, scaleX: 0.15, duration: 450, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.physics.add.overlap(this.hero, item, () => {
+        this.burst(item, texture === "heart" ? 0xff5d7d : 0xffd166);
+        item.destroy();
+        collect();
         this.emitHud();
       });
     }
+  }
+
+  private burst({ x, y }: ArcadeSprite, tint: number): void {
+    this.sparks.setParticleTint(tint).explode(10, x, y);
+  }
+
+  private updateStar(delta: number): void {
+    if (this.starMs <= 0) return;
+    this.starMs -= delta;
+    if (this.starMs <= 0) this.hero.clearTint();
+  }
+
+  private splat(enemy: ArcadeSprite): void {
+    enemy.disableBody(false, false);
+    enemy.play("blot-splat").once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => enemy.setVisible(false));
+  }
+
+  private defeat(walker: ArcadeSprite): void {
+    this.burst(walker, 0x9b8cff);
+    this.splat(walker);
+    playEffect("stomp");
+  }
+
+  private buildPickups(): void {
+    this.addPickups(this.level.shards, "coin", () => {
+      this.shards++;
+      playEffect("shard");
+    });
+    this.addPickups(this.level.hearts, "heart", () => {
+      this.hearts = Math.min(MAX_HEARTS, this.hearts + 1);
+      playEffect("heal");
+    });
+    this.addPickups(this.level.stars, "star", () => {
+      this.starMs = STAR_MS;
+      this.hero.setTint(0xffe066);
+      playEffect("power");
+    });
     for (const x of this.level.checkpoints) {
       const flag = this.physics.add.staticSprite(x * TILE, GROUND_ROW * TILE - 24, "flag").setTint(0x8899aa);
       this.physics.add.overlap(this.hero, flag, () => {
@@ -162,14 +211,14 @@ export class LevelScene extends Phaser.Scene {
       }
     }
     this.walkers = this.level.walkers.map(([x, row, patrol]) => {
-      const walker = this.physics.add.sprite(x * TILE, (row + 1) * TILE - 12, "blot");
-      (walker.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
+      const walker = this.physics.add.sprite(x * TILE, (row + 1) * TILE - 16, "blot-idle-0").setScale(0.5).play("blot-idle");
+      (walker.body as Phaser.Physics.Arcade.Body).setAllowGravity(false).setSize(56, 44).setOffset(12, 22);
       walker.setDataEnabled().setVelocityX(60);
       walker.data.set({ min: walker.x - patrol * TILE, max: walker.x + patrol * TILE });
       this.physics.add.overlap(this.hero, walker, () => {
-        if (this.isStomp(walker)) {
-          walker.disableBody(true, true);
-          playEffect("stomp");
+        if (this.starMs > 0) this.defeat(walker);
+        else if (this.isStomp(walker)) {
+          this.defeat(walker);
           this.hero.bounce();
         } else this.damage(false);
       });
@@ -185,8 +234,8 @@ export class LevelScene extends Phaser.Scene {
   private buildBoss(tileX: number, solids: Phaser.Physics.Arcade.StaticGroup): void {
     this.bossHp = BOSS_HP;
     this.goal.disableBody(true, true);
-    const boss = this.physics.add.sprite(tileX * TILE, (GROUND_ROW - 2) * TILE, "warden");
-    (boss.body as Phaser.Physics.Arcade.Body).setSize(68, 52).setOffset(6, 18);
+    const boss = this.physics.add.sprite(tileX * TILE, (GROUND_ROW - 2) * TILE, "warden-idle-0").setScale(1.15).play("warden-idle");
+    (boss.body as Phaser.Physics.Arcade.Body).setSize(64, 48).setOffset(8, 18);
     this.physics.add.collider(boss, solids);
     this.physics.add.overlap(this.hero, boss, () => this.hitBoss());
     this.boss = boss;
@@ -201,7 +250,7 @@ export class LevelScene extends Phaser.Scene {
 
   private updateBoss(): void {
     const { boss } = this;
-    if (!boss?.active) return;
+    if (!boss?.body?.enable) return;
     if (Math.abs(this.hero.x - boss.x) < BOSS_STORY_RANGE) this.tell("boss");
     const distance = this.hero.x - boss.x;
     const speed = 60 + (BOSS_HP - this.bossHp) * 35;
@@ -230,7 +279,7 @@ export class LevelScene extends Phaser.Scene {
     playEffect("bossHit");
     this.bossSafeUntil = this.time.now + INVULNERABLE_MS;
     if (this.bossHp === 0) {
-      boss.disableBody(true, true);
+      this.splat(boss);
       this.goal.enableBody(false, this.goal.x, this.goal.y, true, true);
     }
     this.emitHud();
@@ -239,7 +288,7 @@ export class LevelScene extends Phaser.Scene {
   private damage(respawn: boolean): void {
     if (this.finished) return;
     const fellOut = this.hero.y > ROWS * TILE;
-    if (this.time.now < this.safeUntil && !fellOut) return;
+    if ((this.time.now < this.safeUntil || this.starMs > 0) && !fellOut) return;
     this.safeUntil = this.time.now + INVULNERABLE_MS;
     this.hearts--;
     playEffect("hurt");

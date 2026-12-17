@@ -6,12 +6,11 @@ import { AudioToggles } from "./AudioToggles";
 import { AuthForm } from "./AuthForm";
 import { loadSave, logout, recordRun, setSession, sync } from "../store";
 import { Leaderboard } from "./Leaderboard";
-import { LevelPreview } from "./LevelPreview";
 import { MenuHero } from "./MenuHero";
 
 const GameView = lazy(() => import("./GameView").then((module) => ({ default: module.GameView })));
 
-type Screen = { name: "menu" } | { name: "scores" } | { name: "preview"; level: number } | { name: "play"; level: number; attempt: number };
+type Screen = { name: "menu" } | { name: "scores" } | { name: "play"; level: number; attempt: number };
 type SyncState = "idle" | "syncing" | "offline";
 
 export const App = () => {
@@ -63,21 +62,9 @@ export const App = () => {
           onWin={handleWin}
           onExit={() => setScreen({ name: "menu" })}
           onRetry={() => play(level, attempt + 1)}
-          onNext={() => setScreen({ name: "preview", level: level + 1 })}
+          onNext={() => play(level + 1)}
         />
       </Suspense>
-    );
-  }
-  if (screen.name === "preview") {
-    const { level } = screen;
-    return (
-      <LevelPreview
-        level={level}
-        best={save.best[level]}
-        locked={level > save.unlocked}
-        onPlay={() => play(level)}
-        onBack={() => setScreen({ name: "menu" })}
-      />
     );
   }
   if (screen.name === "scores") return <Leaderboard onClose={() => setScreen({ name: "menu" })} />;
@@ -106,7 +93,7 @@ export const App = () => {
         )}
         <div className="levels">
           {LEVELS.map(({ name }, index) => (
-            <button key={name} className={index > save.unlocked ? "level locked" : "level"} onClick={() => setScreen({ name: "preview", level: index })}>
+            <button key={name} className="level" disabled={index > save.unlocked} onClick={() => play(index)}>
               <strong>{index + 1}. {name}</strong>
               <small>{index > save.unlocked ? "Locked" : `Best ${save.best[index] ?? "—"}`}</small>
             </button>

@@ -120,7 +120,7 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
       <div ref={setHost} className="canvas-host" />
       <header className="hud">
         <span aria-label={`${hud.hearts} hearts`}>{"♥".repeat(Math.max(0, hud.hearts))}</span>
-        <span>◆ {hud.shards}/{definition.shards.length}</span>
+        <span aria-label={`${hud.shards} of ${definition.shards.length} coins`}><i className="coin-icon" />{hud.shards}/{definition.shards.length}</span>
         {hud.bossHp !== null && <span>Warden {"●".repeat(hud.bossHp)}</span>}
         <div className="hud-actions">
           <AudioToggles />

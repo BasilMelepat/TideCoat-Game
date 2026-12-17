@@ -19,7 +19,10 @@ export interface Level {
   movers: readonly Mover[];
   spikes: readonly Span[];
   walkers: readonly Walker[];
+  /** Lantern coins; the key is kept so queued runs and the API stay compatible. */
   shards: readonly Point[];
+  hearts: readonly Point[];
+  stars: readonly Point[];
   checkpoints: readonly number[];
   goalX: number;
   bossX?: number;
@@ -39,6 +42,8 @@ export const LEVELS: readonly Level[] = [
     spikes: [[55, 2]],
     walkers: [[17, 11, 3], [32, 11, 5], [68, 11, 4], [86, 11, 5]],
     shards: [...line(12, 8, 4), ...line(23, 9, 2), ...line(36, 5, 4), ...line(43, 9, 3), ...line(79, 5, 5)],
+    hearts: [[53, 8]],
+    stars: [[73, 8]],
     checkpoints: [47],
     goalX: 96,
   },
@@ -52,6 +57,8 @@ export const LEVELS: readonly Level[] = [
     spikes: [[35, 2], [56, 3], [106, 2]],
     walkers: [[22, 11, 3], [60, 11, 1], [92, 11, 3], [112, 11, 4]],
     shards: [...line(15, 9, 2), ...line(34, 8, 4), ...line(43, 9, 4), ...line(60, 5, 4), ...line(76, 8, 3), ...line(105, 8, 4)],
+    hearts: [[57, 8]],
+    stars: [[22, 8]],
     checkpoints: [51, 87],
     goalX: 116,
   },
@@ -65,6 +72,8 @@ export const LEVELS: readonly Level[] = [
     spikes: [[20, 2], [50, 2]],
     walkers: [[18, 11, 2], [57, 11, 3]],
     shards: [...line(13, 9, 2), ...line(23, 5, 4), ...line(38, 8, 3), ...line(61, 8, 3), ...line(76, 8, 3)],
+    hearts: [[66, 10]],
+    stars: [[19, 8]],
     checkpoints: [47],
     goalX: 85,
     bossX: 72,

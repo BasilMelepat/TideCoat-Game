@@ -12,7 +12,7 @@ export const DIALOGUES: Record<SceneId, readonly Line[]> = {
     { speaker: "Kai", text: "I saw the ink crawl up the lighthouse. It took the light in pieces." },
     { speaker: "Maren", text: "The Ink Warden. It's nesting in the old Clocktower." },
     { speaker: "Maren", text: "Your father's coat still remembers the tide. Wear it well." },
-    { speaker: "Kai", text: "Then I'll gather every shard on the way. Keep a window lit for me." },
+    { speaker: "Kai", text: "Then I'll gather every lantern coin on the way. Keep a window lit for me." },
   ],
   boss: [
     { speaker: "Ink Warden", text: "So the little coat climbs all this way." },

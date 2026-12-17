@@ -21,18 +21,29 @@ const TEXTURES: Record<string, [width: number, height: number, paint: Painter]> 
   spike: [TILE, 16, (g) => {
     g.fillStyle(0xd9e2ec).fillTriangle(0, 16, 8, 0, 16, 16).fillTriangle(16, 16, 24, 0, 32, 16);
   }],
-  shard: [18, 22, (g) => {
-    g.fillStyle(0xffd166).fillTriangle(9, 0, 18, 11, 0, 11).fillTriangle(0, 11, 18, 11, 9, 22);
-    g.fillStyle(0xfff3c4).fillTriangle(9, 4, 12, 11, 6, 11);
+  coin: [24, 24, (g) => {
+    g.fillStyle(0x9a5b12).fillCircle(12, 12, 12);
+    g.fillStyle(0xffc93c).fillCircle(12, 11, 10);
+    g.lineStyle(2, 0x9a5b12);
+    for (const y of [8, 13]) g.beginPath().moveTo(6, y + 2).lineTo(9, y).lineTo(12, y + 2).lineTo(15, y).lineTo(18, y + 2).strokePath();
+    g.fillStyle(0xfff3c4).fillCircle(8, 5, 2);
   }],
-  blot: [30, 24, (g) => {
-    g.fillStyle(0x1b1530).fillEllipse(15, 14, 30, 20);
-    g.fillStyle(0xff6b8a).fillCircle(10, 12, 3).fillCircle(20, 12, 3);
+  heart: [24, 22, (g) => {
+    g.fillStyle(0x8f1d3f).fillCircle(7, 7, 7).fillCircle(17, 7, 7).fillTriangle(0, 9, 24, 9, 12, 22);
+    g.fillStyle(0xff5d7d).fillCircle(7, 7, 5).fillCircle(17, 7, 5).fillTriangle(3, 9, 21, 9, 12, 19);
+    g.fillStyle(0xffd6de).fillCircle(6, 5, 2);
   }],
-  warden: [80, 72, (g) => {
-    g.fillStyle(0x1b1530).fillEllipse(40, 44, 80, 56).fillTriangle(10, 30, 18, 0, 34, 24).fillTriangle(70, 30, 62, 0, 46, 24);
-    g.fillStyle(0xff6b8a).fillCircle(28, 38, 7).fillCircle(52, 38, 7);
-    g.fillStyle(0xffffff).fillTriangle(30, 56, 36, 66, 42, 56).fillTriangle(42, 56, 48, 66, 54, 56);
+  star: [28, 28, (g) => {
+    const points = Array.from({ length: 10 }, (_, index) => {
+      const angle = (index * Math.PI) / 5 - Math.PI / 2;
+      const radius = index % 2 === 0 ? 13 : 6;
+      return { x: 14 + Math.cos(angle) * radius, y: 14 + Math.sin(angle) * radius };
+    });
+    g.fillStyle(0xfff3a6).fillPoints(points, true);
+    g.lineStyle(2, 0xc77d14).strokePoints(points, true);
+  }],
+  spark: [8, 8, (g) => {
+    g.fillStyle(0xffffff).fillCircle(4, 4, 4);
   }],
   flag: [20, 48, (g) => {
     g.fillStyle(0xd9e2ec).fillRect(0, 0, 3, 48);

@@ -1,4 +1,4 @@
-export type Effect = "jump" | "shard" | "stomp" | "hurt" | "checkpoint" | "bossHit" | "win" | "lose";
+export type Effect = "jump" | "shard" | "stomp" | "hurt" | "checkpoint" | "bossHit" | "win" | "lose" | "heal" | "power";
 export type Track = "menu" | 0 | 1 | 2;
 export type Channel = "music" | "sfx";
 export type AudioSettings = Record<Channel, boolean>;
@@ -63,6 +63,8 @@ const EFFECTS: Record<Effect, readonly Tone[]> = {
     { note: 72, slideTo: 60, at: 0, length: 0.2, wave: "square", volume: 0.2 },
   ],
   win: arpeggio([72, 76, 79, 84], 0.13, "square", 0.22),
+  heal: arpeggio([76, 81, 88], 0.08, "triangle", 0.35),
+  power: arpeggio([72, 76, 79, 84, 88, 91], 0.06, "square", 0.2),
   lose: arpeggio([67, 63, 60, 55], 0.18, "triangle", 0.35),
 };
 
