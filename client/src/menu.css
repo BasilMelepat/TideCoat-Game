@@ -3,21 +3,22 @@
 .scene { --unit: clamp(1.3px, 0.48vh, 2.6px); --ground: 18%; position: relative; overflow: hidden; min-height: 0; }
 .scene .layer { position: absolute; left: 0; right: 0; background-repeat: repeat-x; animation: scroll linear infinite paused; }
 .moon { position: absolute; top: 34%; right: 12%; width: 56px; height: 56px; border-radius: 50%; background: #ffe9ad; box-shadow: 0 0 40px 12px #ffd16655; }
-.skyline-far { --tile: 180px; bottom: var(--ground); height: 38%; opacity: 0.45; animation-duration: 14s !important; background-image: linear-gradient(#0b1020 0 0), linear-gradient(#0b1020 0 0), linear-gradient(#0b1020 0 0); background-size: var(--tile) 100%; -webkit-mask: linear-gradient(90deg, #000 0 24%, #0000 24% 34%, #000 34% 52%, #0000 52% 68%, #000 68% 90%, #0000 90%) 0 0 / var(--tile) 100%; mask: linear-gradient(90deg, #000 0 24%, #0000 24% 34%, #000 34% 52%, #0000 52% 68%, #000 68% 90%, #0000 90%) 0 0 / var(--tile) 100%; }
-.skyline-near { --tile: 260px; bottom: var(--ground); height: 20%; animation-duration: 9s !important; background: linear-gradient(90deg, #131c38 0 30%, #0000 30% 44%, #131c38 44% 60%, #0000 60%) 0 0 / var(--tile) 100%; }
-.dock { --tile: 48px; bottom: 0; height: var(--ground); border-top: 6px solid #58b39a; animation-duration: 0.7s !important; background: linear-gradient(90deg, #2c2740 0 50%, #3b3452 50%) 0 0 / var(--tile) 100%; }
-@keyframes scroll { to { background-position-x: calc(var(--tile) * -1); mask-position: calc(var(--tile) * -1) 0; -webkit-mask-position: calc(var(--tile) * -1) 0; } }
+.skyline-far { --tile: 360px; bottom: var(--ground); height: 200px; animation-duration: 28s !important; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27360%27%20height%3D%27200%27%20viewBox%3D%270%200%20360%20200%27%3E%3Cpath%20fill%3D%27%231b2a4d%27%20d%3D%27M0%20200V110h30V70l25-30%2025%2030v60h35V90h45v40h30V60h12V35h6v25h12v70h40V100l30-22%2030%2022v100z%27/%3E%3C/svg%3E") 0 100% / var(--tile) 200px; }
+.skyline-near { --tile: 420px; bottom: var(--ground); height: 140px; animation-duration: 14s !important; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27420%27%20height%3D%27140%27%20viewBox%3D%270%200%20420%20140%27%3E%3Cpath%20fill%3D%27%23111a33%27%20d%3D%27M0%20140V70l35-28%2035%2028v30h30V45h60v55h25V75l40-25%2040%2025v35h30V60h55v50h30V90h40v50z%27/%3E%3Crect%20x%3D%2716%27%20y%3D%2782%27%20width%3D%279%27%20height%3D%2712%27%20fill%3D%27%23ffd166%27/%3E%3Crect%20x%3D%2744%27%20y%3D%2782%27%20width%3D%279%27%20height%3D%2712%27%20fill%3D%27%23ffd166%27/%3E%3Crect%20x%3D%27112%27%20y%3D%2758%27%20width%3D%2710%27%20height%3D%2713%27%20fill%3D%27%23ffd166%27/%3E%3Crect%20x%3D%27136%27%20y%3D%2758%27%20width%3D%2710%27%20height%3D%2713%27%20fill%3D%27%23ffd166%27/%3E%3Crect%20x%3D%27112%27%20y%3D%2782%27%20width%3D%2710%27%20height%3D%2713%27%20fill%3D%27%23ffd166%27/%3E%3Crect%20x%3D%27208%27%20y%3D%2790%27%20width%3D%279%27%20height%3D%2712%27%20fill%3D%27%23ffd166%27/%3E%3Crect%20x%3D%27315%27%20y%3D%2774%27%20width%3D%2710%27%20height%3D%2713%27%20fill%3D%27%23ffd166%27/%3E%3Crect%20x%3D%27340%27%20y%3D%2796%27%20width%3D%2710%27%20height%3D%2713%27%20fill%3D%27%23ffd166%27/%3E%3Crect%20x%3D%27394%27%20y%3D%27104%27%20width%3D%279%27%20height%3D%2711%27%20fill%3D%27%23ffd166%27/%3E%3C/svg%3E") 0 100% / var(--tile) 140px; }
+.dock { --tile: 96px; bottom: 0; height: var(--ground); border-top: 8px solid #58b39a; animation-duration: 0.9s !important; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2796%27%20height%3D%2796%27%20viewBox%3D%270%200%2096%2096%27%3E%3Crect%20width%3D%2796%27%20height%3D%2796%27%20fill%3D%27%232b2745%27/%3E%3Crect%20x%3D%274%27%20y%3D%2716%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%2752%27%20y%3D%2716%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%2728%27%20y%3D%2740%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%2776%27%20y%3D%2740%27%20width%3D%2720%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%270%27%20y%3D%2740%27%20width%3D%2720%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%274%27%20y%3D%2764%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%2752%27%20y%3D%2764%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3C/svg%3E") 0 0 / var(--tile) 96px; }
+@keyframes scroll { to { background-position-x: calc(var(--tile) * -1); } }
 
 .pose-walk .layer { animation-play-state: running; }
 .pose-run .layer { animation-play-state: running; }
-.pose-run .dock { animation-duration: 0.3s !important; }
+.pose-run .dock { animation-duration: 0.4s !important; }
 
 .hero-button { position: absolute; left: 50%; bottom: calc(var(--ground) - 2 * var(--unit)); translate: -50% 0; padding: 0; border: 0; background: none; }
-.hero-sprite { display: block; width: calc(80 * var(--unit)); height: calc(120 * var(--unit)); background: url("/hero.png") 0 0 / calc(400 * var(--unit)) calc(480 * var(--unit)); animation: frames 0.85s steps(5) infinite; }
-.pose-walk .hero-sprite { background-position-y: calc(-120 * var(--unit)); animation-duration: 0.55s; }
-.pose-run .hero-sprite { background-position-y: calc(-240 * var(--unit)); animation-duration: 0.38s; }
+.hero-sprite { display: block; width: calc(140 * var(--unit)); height: calc(120 * var(--unit)); background: url("/hero-menu.png") 0 0 / calc(700 * var(--unit)) calc(480 * var(--unit)); animation: blink 3s steps(1) infinite; }
+.pose-walk .hero-sprite { background-position-y: calc(-120 * var(--unit)); animation: frames 0.55s steps(5) infinite; }
+.pose-run .hero-sprite { background-position-y: calc(-240 * var(--unit)); animation: frames 0.38s steps(5) infinite; }
 .pose-jump .hero-sprite { background-position-y: calc(-360 * var(--unit)); animation: frames 0.9s steps(5) forwards, leap 0.9s forwards; }
-@keyframes frames { from { background-position-x: 0; } to { background-position-x: calc(-400 * var(--unit)); } }
+@keyframes frames { from { background-position-x: 0; } to { background-position-x: calc(-700 * var(--unit)); } }
+@keyframes blink { 0% { background-position-x: 0; } 90% { background-position-x: calc(-420 * var(--unit)); } 96% { background-position-x: 0; } }
 @keyframes leap { 0%, 100% { transform: translateY(0); animation-timing-function: ease-out; } 50% { transform: translateY(calc(-42 * var(--unit))); animation-timing-function: ease-in; } }
 .scene-note { position: absolute; inset: 50% 0 auto; text-align: center; }
 
@@ -40,4 +41,45 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scene .layer, .hero-sprite, .pose-jump .hero-sprite { animation: none !important; }
+}
+
+.panel .level { grid-template-columns: auto 1fr auto; column-gap: 8px; }
+.scene .dock { background-repeat: repeat; }
+
+@media (min-width: 1000px) and (min-height: 600px) {
+  .menu { position: relative; display: block; overflow: hidden; }
+  .brand { position: absolute; inset: 0; }
+  .scene { --unit: clamp(1.7px, 0.27vh, 2.4px); --ground: 250px; }
+  .moon { top: 17%; right: 22%; width: 88px; height: 88px; }
+  .hero-button { left: 30%; }
+  .scene-title { top: 40px; left: 56px; right: auto; text-align: left; }
+  .scene-title h1 { font-size: 80px; }
+  .panel { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: grid; grid-template-rows: auto 1fr auto auto auto; grid-template-columns: minmax(0, 1100px); justify-content: center; gap: 14px; padding: 28px 40px 16px; background: none; border: 0; }
+  .panel > * { pointer-events: auto; }
+  .account { position: absolute; top: 40px; right: 56px; padding: 12px; border-radius: 14px; background: #0f1832d9; border: 1px solid #5fb6c955; max-width: 640px; }
+  .account input { flex: 0 1 170px; }
+  .levels { grid-row: 3; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .panel .level { grid-template-columns: 1fr; align-content: space-between; min-height: 132px; padding: 16px 20px; border-radius: 16px; background: linear-gradient(160deg, var(--sky-bottom), var(--sky-top) 75%); box-shadow: 0 8px 0 #0b1020; transition: translate 0.15s, border-color 0.15s; }
+  .panel .level:not(:disabled):hover, .panel .level:focus-visible { background: linear-gradient(160deg, var(--sky-bottom), var(--sky-top) 75%); border-color: #ffe9ad; translate: 0 -6px; }
+  .panel .level:disabled { opacity: 1; filter: grayscale(0.7) brightness(0.75); }
+  .level-number { display: block; font-size: 40px; font-weight: 800; line-height: 1; color: #ffe9ad; }
+  .level strong { font-size: 20px; }
+  .toolbar { grid-row: 4; }
+  .panel footer { grid-row: 5; }
+}
+
+.night-sky { position: absolute; inset: 0 0 30% 0; pointer-events: none; container-type: size; }
+.twinkle { position: absolute; border-radius: 50%; background: #fff6d8; animation: twinkle ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: 0.15; } to { opacity: 1; } }
+.comet { position: absolute; top: 6%; left: 0; width: 140px; height: 3px; border-radius: 3px; opacity: 0; background: linear-gradient(90deg, #bfe9ff00, #bfe9ffaa 70%, #fff); box-shadow: 6px 0 10px -2px #bfe9ff; animation: comet var(--interval) linear infinite; }
+/* The flight fills the first 16% of the interval (about 1.4s); the rest is the pause between comets. */
+@keyframes comet {
+  0% { opacity: 0; transform: translate(-140px, 0) rotate(18deg); }
+  2% { opacity: 1; }
+  16%, 100% { opacity: 0; transform: translate(80cqw, 26cqw) rotate(18deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twinkle { animation: none; }
+  .comet { display: none; }
 }

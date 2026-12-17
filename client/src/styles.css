@@ -26,6 +26,6 @@ button[aria-pressed="true"] { background: #2e6f86; }
 .speech strong { color: #ffd166; }
 .dialogue-actions { display: grid; gap: 8px; }
 .portrait { width: 72px; height: 72px; border-radius: 8px; display: grid; place-items: center; font-size: 30px; font-weight: 800; background-color: #1f3157; }
-.portrait-kai { background-image: url("/hero.png"); background-size: 550px 660px; background-position: -20px -19px; }
+.portrait-mr-longcoat { background-image: url("/hero-menu.png"); background-size: 896px 614px; background-position: -47px -12px; }
 .portrait-maren { color: #ffd166; }
 .portrait-ink-warden { background-color: #1b1530; color: #ff6b8a; font-size: 24px; }

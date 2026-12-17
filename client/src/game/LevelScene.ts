@@ -3,6 +3,7 @@ import { GROUND_ROW, LEVELS, PHYSICS, ROWS, TILE, type Level } from "../../../sh
 import { MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playEffect } from "./audio";
 import { Hero } from "./Hero";
+import { createNightSky } from "./sky";
 import { seenScenes, type SceneId } from "./story";
 import { createSlimeAnimations } from "./slime";
 import { createTextures } from "./textures";
@@ -21,6 +22,7 @@ const BOSS_HP = 3;
 const BOSS_STORY_RANGE = 430;
 const INVULNERABLE_MS = 1200;
 const STAR_MS = 6000;
+const ENTRANCE_HEIGHT = 48;
 
 type ArcadeSprite = Phaser.Physics.Arcade.Sprite;
 
@@ -39,6 +41,7 @@ export class LevelScene extends Phaser.Scene {
   private safeUntil = 0;
   private bossSafeUntil = 0;
   private starMs = 0;
+  private landingPending = false;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private finished = false;
 
@@ -48,7 +51,7 @@ export class LevelScene extends Phaser.Scene {
 
   preload(): void {
     this.load.on("loaderror", () => this.events_.onError("Failed to load game assets"));
-    this.load.spritesheet("hero", "/hero.png", { frameWidth: 80, frameHeight: 120 });
+    this.load.spritesheet("hero", "/hero.png", { frameWidth: 140, frameHeight: 120 });
   }
 
   create(): void {
@@ -67,8 +70,8 @@ export class LevelScene extends Phaser.Scene {
       .particles(0, 0, "spark", { speed: { min: 60, max: 170 }, lifespan: 420, scale: { start: 1, end: 0 }, emitting: false })
       .setDepth(6);
     const solids = this.buildTerrain();
-    this.spawn.set(2 * TILE, (GROUND_ROW - 2) * TILE);
-    this.hero = new Hero(this, this.spawn.x, this.spawn.y);
+    this.spawn.set(2 * TILE, GROUND_ROW * TILE - 36);
+    this.hero = new Hero(this, this.spawn.x, ENTRANCE_HEIGHT);
     this.hero.setCollideWorldBounds(true);
     this.physics.add.collider(this.hero, solids);
     this.physics.add.collider(this.hero, this.movers);
@@ -81,12 +84,18 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, worldWidth, worldHeight).startFollow(this.hero, true, 0.12, 0.12);
     this.emitHud();
     this.events_.onReady();
-    if (this.levelIndex === 0) this.tell("intro");
+    this.hero.dropIn(() => {
+      if (this.levelIndex === 0) this.tell("intro");
+    });
   }
 
   override update(_time: number, delta: number): void {
     if (this.finished || !this.hero) return;
-    this.elapsed += delta;
+    const wasAirborne = !this.hero.body.blocked.down;
+    // The run clock starts once the player has control.
+    if (!this.hero.isEntering) this.elapsed += delta;
+    else if (wasAirborne) this.landingPending = true;
+    if (this.landingPending && !wasAirborne) this.thud();
     this.hero.step(delta);
     this.updateStar(delta);
 
@@ -110,6 +119,7 @@ export class LevelScene extends Phaser.Scene {
     const [top, bottom] = this.level.sky;
     const { width, height: viewHeight } = this.scale;
     this.add.graphics().fillGradientStyle(top, top, bottom, bottom).fillRect(0, 0, width, viewHeight).setScrollFactor(0);
+    createNightSky(this);
     const skyline = this.add.graphics().setScrollFactor(0.3, 1);
     skyline.fillStyle(0x0b1020, 0.45);
     for (let x = 0, i = 0; x < this.level.width * TILE; x += 90, i++) {
@@ -157,6 +167,13 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
+  private thud(): void {
+    this.landingPending = false;
+    this.sparks.setParticleTint(0xd9e2ec).explode(14, this.hero.x, this.hero.body.bottom);
+    this.cameras.main.shake(140, 0.006);
+    playEffect("stomp");
+  }
+
   private burst({ x, y }: ArcadeSprite, tint: number): void {
     this.sparks.setParticleTint(tint).explode(10, x, y);
   }
@@ -197,7 +214,7 @@ export class LevelScene extends Phaser.Scene {
       this.physics.add.overlap(this.hero, flag, () => {
         if (flag.tintTopLeft !== 0x6ee7b7) playEffect("checkpoint");
         flag.setTint(0x6ee7b7);
-        this.spawn.set(Math.max(this.spawn.x, flag.x), (GROUND_ROW - 2) * TILE);
+        this.spawn.set(Math.max(this.spawn.x, flag.x), GROUND_ROW * TILE - 36);
       });
     }
   }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { playEffect } from "../game/audio";
+import { NightSky } from "./NightSky";
 
 export type Pose = "idle" | "walk" | "run" | "jump";
 
@@ -29,7 +30,7 @@ const useImage = (source: string): LoadState => {
 /** Animated dusk scene: the hero idles, walks, runs and jumps; tapping forces a jump. */
 export const MenuHero = () => {
   const [step, setStep] = useState(0);
-  const image = useImage("/hero.png");
+  const image = useImage("/hero-menu.png");
   const [pose, duration] = ROUTINE[step]!;
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export const MenuHero = () => {
 
   return (
     <div className={`scene pose-${pose}`}>
+      <NightSky />
       <div className="moon" />
       <div className="layer skyline-far" />
       <div className="layer skyline-near" />

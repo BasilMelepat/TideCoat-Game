@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from "react";
 import { LEVELS } from "../../../shared/levels";
 import type { Run } from "../../../shared/rules";
 import { bindAudio, playMusic } from "../game/audio";
@@ -11,6 +11,10 @@ import { MenuHero } from "./MenuHero";
 const GameView = lazy(() => import("./GameView").then((module) => ({ default: module.GameView })));
 
 type Screen = { name: "menu" } | { name: "scores" } | { name: "play"; level: number; attempt: number };
+const hex = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;
+const skyStyle = ([top, bottom]: readonly [number, number]): CSSProperties =>
+  ({ "--sky-top": hex(top), "--sky-bottom": hex(bottom) }) as CSSProperties;
+
 type SyncState = "idle" | "syncing" | "offline";
 
 export const App = () => {
@@ -78,28 +82,31 @@ export const App = () => {
         <MenuHero />
       </section>
       <section className="panel">
-        {save.session ? (
-          <div className="row">
-            <p>{save.session.nickname}{syncState === "syncing" ? " · syncing…" : syncState === "offline" ? " · offline, saved locally" : ""}</p>
-            <button onClick={handleLogout}>Log out</button>
-          </div>
-        ) : (
-          <AuthForm
-            onSession={(session) => {
-              setSave(setSession(session));
-              void runSync();
-            }}
-          />
-        )}
+        <div className="account">
+          {save.session ? (
+            <div className="row">
+              <p>{save.session.nickname}{syncState === "syncing" ? " · syncing…" : syncState === "offline" ? " · offline, saved locally" : ""}</p>
+              <button onClick={handleLogout}>Log out</button>
+            </div>
+          ) : (
+            <AuthForm
+              onSession={(session) => {
+                setSave(setSession(session));
+                void runSync();
+              }}
+            />
+          )}
+        </div>
         <div className="levels">
-          {LEVELS.map(({ name }, index) => (
-            <button key={name} className="level" disabled={index > save.unlocked} onClick={() => play(index)}>
-              <strong>{index + 1}. {name}</strong>
+          {LEVELS.map(({ name, sky }, index) => (
+            <button key={name} className="level" style={skyStyle(sky)} disabled={index > save.unlocked} onClick={() => play(index)}>
+              <span className="level-number" aria-hidden="true">{index + 1}</span>
+              <strong>{name}</strong>
               <small>{index > save.unlocked ? "Locked" : `Best ${save.best[index] ?? "—"}`}</small>
             </button>
           ))}
         </div>
-        <div className="row">
+        <div className="row toolbar">
           <button onClick={() => setScreen({ name: "scores" })}>Leaderboard</button>
           <AudioToggles />
         </div>
