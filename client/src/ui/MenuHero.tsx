@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { playEffect } from "../game/audio";
+import { ENEMY_SHEET } from "../game/enemies";
 import { NightSky } from "./NightSky";
 
-export type Pose = "idle" | "walk" | "run" | "jump";
+const JUMP_MS = 900;
+const ENEMY_PX_PER_S = 300;
+const GAP_MS = { min: 1800, spread: 3200 } as const;
 
-const ROUTINE: readonly [pose: Pose, duration: number][] = [
-  ["idle", 2600],
-  ["walk", 2600],
-  ["run", 2400],
-  ["jump", 900],
-];
+const randomFramePosition = (): string => {
+  const { columns, rows } = ENEMY_SHEET;
+  const pick = (count: number) => (Math.floor(Math.random() * count) / (count - 1)) * 100;
+  return `${pick(columns)}% ${pick(rows)}%`;
+};
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -27,31 +29,80 @@ const useImage = (source: string): LoadState => {
   return state;
 };
 
-/** Animated dusk scene: the hero idles, walks, runs and jumps; tapping forces a jump. */
+/** Animated night scene: the hero runs without stopping and hops the slimes that come at him. */
 export const MenuHero = () => {
-  const [step, setStep] = useState(0);
+  const [jumping, setJumping] = useState(false);
   const image = useImage("/hero-menu.png");
-  const [pose, duration] = ROUTINE[step]!;
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLButtonElement>(null);
+  const enemyRef = useRef<HTMLSpanElement>(null);
+  const landing = useRef<number>(undefined);
+
+  const jump = useCallback(() => {
+    // A jump already in the air is left to finish.
+    if (landing.current !== undefined) return;
+    setJumping(true);
+    landing.current = window.setTimeout(() => {
+      landing.current = undefined;
+      setJumping(false);
+    }, JUMP_MS);
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(landing.current), []);
 
   useEffect(() => {
-    if (image !== "ready") return;
-    const timer = window.setTimeout(() => setStep((current) => (current + 1) % ROUTINE.length), duration);
-    return () => window.clearTimeout(timer);
-  }, [step, duration, image]);
+    if (image !== "ready" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let spawnTimer: number;
+    let jumpTimer: number;
+    let run: Animation | undefined;
 
-  const jump = () => {
-    playEffect("jump");
-    setStep(ROUTINE.findIndex(([name]) => name === "jump"));
-  };
+    const spawn = () => {
+      const scene = sceneRef.current;
+      const hero = heroRef.current;
+      const enemy = enemyRef.current;
+      if (!scene || !hero || !enemy || document.hidden) return schedule();
+
+      // offsetLeft is the hero's centre because the button is shifted left by half its width.
+      const from = scene.clientWidth - hero.offsetLeft + enemy.clientWidth;
+      const to = -(hero.offsetLeft + enemy.clientWidth);
+      const msFor = (distance: number) => (distance / ENEMY_PX_PER_S) * 1000;
+      enemy.style.backgroundPosition = randomFramePosition();
+      run = enemy.animate(
+        [
+          { transform: `translateX(${from}px)`, visibility: "visible" },
+          { transform: `translateX(${to}px)`, visibility: "visible" },
+        ],
+        { duration: msFor(from - to), easing: "linear" },
+      );
+      // Take off so that the top of the arc lines up with the slime passing underneath.
+      jumpTimer = window.setTimeout(jump, Math.max(0, msFor(from) - JUMP_MS / 2));
+      run.onfinish = schedule;
+    };
+    const schedule = () => {
+      spawnTimer = window.setTimeout(spawn, GAP_MS.min + Math.random() * GAP_MS.spread);
+    };
+
+    schedule();
+    return () => {
+      window.clearTimeout(spawnTimer);
+      window.clearTimeout(jumpTimer);
+      run?.cancel();
+    };
+  }, [image, jump]);
 
   return (
-    <div className={`scene pose-${pose}`}>
+    <div ref={sceneRef} className={`scene ${jumping ? "pose-jump" : "pose-run"}`}>
       <NightSky />
       <div className="moon" />
       <div className="layer skyline-far" />
       <div className="layer skyline-near" />
       <div className="layer dock" />
-      {image === "ready" && <button type="button" className="hero-button" aria-label="Make the hero jump" onClick={jump}><span className="hero-sprite" /></button>}
+      <span ref={enemyRef} className="menu-slime" aria-hidden="true" />
+      {image === "ready" && (
+        <button ref={heroRef} type="button" className="hero-button" aria-label="Make the hero jump" onClick={() => { playEffect("jump"); jump(); }}>
+          <span className="hero-sprite" />
+        </button>
+      )}
       {image === "loading" && <p className="scene-note">Loading…</p>}
       {image === "error" && <p className="scene-note" role="alert">Character failed to load.</p>}
     </div>

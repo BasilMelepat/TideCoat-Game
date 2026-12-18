@@ -4,19 +4,11 @@ import { TILE } from "../../../shared/levels";
 type Painter = (graphics: Phaser.GameObjects.Graphics) => void;
 
 const TEXTURES: Record<string, [width: number, height: number, paint: Painter]> = {
-  ground: [TILE, TILE, (g) => {
-    g.fillStyle(0x3b3452).fillRect(0, 0, TILE, TILE);
-    g.fillStyle(0x2c2740).fillRect(2, 12, 13, 8).fillRect(18, 22, 12, 8);
-    g.fillStyle(0x58b39a).fillRect(0, 0, TILE, 6);
+  block: [TILE, TILE, (g) => {
+    g.fillRect(0, 0, TILE, TILE);
   }],
-  soil: [TILE, TILE, (g) => {
-    g.fillStyle(0x3b3452).fillRect(0, 0, TILE, TILE);
-    g.fillStyle(0x2c2740).fillRect(4, 4, 12, 8).fillRect(17, 19, 13, 8);
-  }],
-  ledge: [TILE, 16, (g) => {
-    g.fillStyle(0x8a5a44).fillRect(0, 0, TILE, 16);
-    g.fillStyle(0xc4895f).fillRect(0, 0, TILE, 4);
-    g.fillStyle(0x5c3a2e).fillRect(15, 4, 2, 12);
+  "ledge-body": [TILE, 16, (g) => {
+    g.fillRect(0, 0, TILE, 16);
   }],
   spike: [TILE, 16, (g) => {
     g.fillStyle(0xd9e2ec).fillTriangle(0, 16, 8, 0, 16, 16).fillTriangle(16, 16, 24, 0, 32, 16);

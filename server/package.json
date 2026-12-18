@@ -1,7 +1,7 @@
 {
   "name": "tidecoat-server",
-  "version": "1.0.17",
-  "build": 18,
+  "version": "1.2.0",
+  "build": 27,
   "private": true,
   "type": "module",
   "scripts": {

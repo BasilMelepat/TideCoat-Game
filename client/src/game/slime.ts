@@ -4,7 +4,6 @@ const WIDTH = 80;
 const HEIGHT = 68;
 const FRAMES = 4;
 
-type Mood = "gloomy" | "angry";
 type Paint = (context: CanvasRenderingContext2D, frame: number) => void;
 
 const outline = (context: CanvasRenderingContext2D, fill: string): void => {
@@ -22,7 +21,7 @@ const dot = (context: CanvasRenderingContext2D, x: number, y: number, radius: nu
   context.fill();
 };
 
-const paintIdle = (mood: Mood): Paint => (context, frame) => {
+const paintIdle: Paint = (context, frame) => {
   const squash = [0, 2, 4, 2][frame]!;
   const top = 14 + squash;
   const spread = squash / 2;
@@ -39,7 +38,7 @@ const paintIdle = (mood: Mood): Paint => (context, frame) => {
   context.bezierCurveTo(63, top + 9, 64, 36, 66, 46);
   context.bezierCurveTo(68, 54, 79 + spread, 56, 74 + spread, 64);
   context.quadraticCurveTo(40, 69, 6 - spread, 64);
-  outline(context, mood === "angry" ? "#2b2148" : "#4a4668");
+  outline(context, "#2b2148");
 
   context.strokeStyle = "#ffffffaa";
   context.lineWidth = 4;
@@ -52,8 +51,8 @@ const paintIdle = (mood: Mood): Paint => (context, frame) => {
   const eyeY = top + 19;
   for (const [x, lean] of [[31, 1], [51, -1]] as const) {
     context.beginPath();
-    // Slanted lids: drooping outwards reads as gloomy, inwards as angry.
-    const tilt = (mood === "angry" ? -4 : 4) * lean;
+    // Lids slanting inwards read as angry.
+    const tilt = -4 * lean;
     context.moveTo(x - 6, eyeY + tilt / 2);
     context.lineTo(x + 6, eyeY - tilt / 2);
     context.quadraticCurveTo(x, eyeY + 9, x - 6, eyeY + tilt / 2);
@@ -89,8 +88,7 @@ const paintSplat: Paint = (context, frame) => {
 
 export const createSlimeAnimations = (scene: Phaser.Scene): void => {
   const sets: [key: string, paint: Paint, frameRate: number, repeat: number][] = [
-    ["blot-idle", paintIdle("gloomy"), 8, -1],
-    ["warden-idle", paintIdle("angry"), 7, -1],
+    ["warden-idle", paintIdle, 7, -1],
     ["blot-splat", paintSplat, 12, 0],
   ];
   for (const [key, paint, frameRate, repeat] of sets) {

@@ -1,10 +1,11 @@
 import Phaser from "phaser";
 import { useEffect, useState, type PointerEvent } from "react";
-import { LEVELS, PHYSICS, ROWS, TILE } from "../../../shared/levels";
+import { LEVELS, PHYSICS } from "../../../shared/levels";
 import { computeScore, MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playMusic, type Track } from "../game/audio";
 import { bindKeyboard, controls, releaseAll, type Control } from "../game/controls";
 import { LevelScene, type SceneEvents } from "../game/LevelScene";
+import { canvasSize, getViewport } from "../game/viewport";
 import type { SceneId } from "../game/story";
 import { AudioToggles } from "./AudioToggles";
 import { DialogueBox } from "./DialogueBox";
@@ -54,6 +55,7 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
   useEffect(() => {
     if (!host) return;
     const unbind = bindKeyboard();
+    let viewport = getViewport(host);
     const scene = new LevelScene(level, {
       onReady: () => setStatus("playing"),
       onHud: setHud,
@@ -69,18 +71,28 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
       },
       onLose: () => setStatus("lost"),
       onError: () => setStatus("error"),
-    });
+    }, viewport);
     const instance = new Phaser.Game({
       type: Phaser.AUTO,
       parent: host,
-      width: 960,
-      height: ROWS * TILE,
+      ...canvasSize(viewport),
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       physics: { default: "arcade", arcade: { gravity: { x: 0, y: PHYSICS.gravity } } },
       scene,
     });
     setGame(instance);
+    const observer = new ResizeObserver(() => {
+      const next = getViewport(host);
+      if (next.width === viewport.width && next.height === viewport.height) return;
+      viewport = next;
+      releaseAll();
+      const size = canvasSize(next);
+      instance.scale.setGameSize(size.width, size.height);
+      scene.applyViewport(next);
+    });
+    observer.observe(host);
     return () => {
+      observer.disconnect();
       unbind();
       instance.destroy(true);
     };
@@ -127,19 +139,23 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
           {(status === "playing" || status === "paused") && <button onClick={togglePause}>{status === "paused" ? "▶" : "Ⅱ"}</button>}
         </div>
       </header>
-      {status === "playing" && (
-        <>
-          <TouchButton control="left" label="◀" />
-          <TouchButton control="right" label="▶" />
-          <TouchButton control="jump" label="▲" />
-        </>
-      )}
+      {/* Always mounted so the canvas keeps its size when controls hide. */}
+      <div className="deck">
+        {status === "playing" && (
+          <>
+            <TouchButton control="left" label="◀" />
+            <TouchButton control="right" label="▶" />
+            <TouchButton control="jump" label="▲" />
+          </>
+        )}
+      </div>
       {status === "story" && story && <DialogueBox key={story} scene={story} onDone={endStory} />}
       {status !== "playing" && status !== "story" && (
         <section className="overlay" role="dialog">
           {status === "loading" && <p>Loading…</p>}
           {status === "error" && <p role="alert">Failed to load the level.</p>}
           {status === "paused" && <h2>Paused</h2>}
+          {status === "paused" && <AudioToggles />}
           {status === "lost" && <h2>Out of hearts</h2>}
           {status === "won" && result && (
             <>

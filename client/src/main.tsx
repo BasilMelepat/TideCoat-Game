@@ -1,7 +1,8 @@
 import { Component, StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./ui/App";
-import "@fontsource-variable/valley-sans/wght.css";
+import "@fontsource-variable/stack-sans-headline/wght.css";
+import "@fontsource-variable/stack-sans-notch/wght.css";
 import "./styles.css";
 import "./menu.css";
 

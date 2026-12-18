@@ -3,10 +3,14 @@ import { GROUND_ROW, LEVELS, PHYSICS, ROWS, TILE, type Level } from "../../../sh
 import { MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playEffect } from "./audio";
 import { Hero } from "./Hero";
+import { BACKDROPS, loadBackdrop } from "./backdrops";
+import { ENEMY_SHEET, pickEnemies } from "./enemies";
+import { tryShoot } from "./shooting";
 import { createNightSky } from "./sky";
 import { seenScenes, type SceneId } from "./story";
 import { createSlimeAnimations } from "./slime";
 import { createTextures } from "./textures";
+import { canvasSize, type Viewport } from "./viewport";
 
 export interface SceneEvents {
   onReady: () => void;
@@ -19,7 +23,14 @@ export interface SceneEvents {
 
 const BOSS_HP = 3;
 // Slightly beyond the boss's 420px aggro range, so it speaks before it charges.
+const ENEMY_SCALE = 0.55;
+const SHOT_RANGE = 340;
+const SHOT_RANGE_PORTRAIT = 180;
 const BOSS_STORY_RANGE = 430;
+// The narrow portrait view needs the boss on screen before it speaks.
+const BOSS_STORY_RANGE_PORTRAIT = 145;
+const LOOK_AHEAD = 50;
+const PORTRAIT_GROUND_DEPTH = 3 * TILE;
 const INVULNERABLE_MS = 1200;
 const STAR_MS = 6000;
 const ENTRANCE_HEIGHT = 48;
@@ -41,37 +52,43 @@ export class LevelScene extends Phaser.Scene {
   private safeUntil = 0;
   private bossSafeUntil = 0;
   private starMs = 0;
+  private skyFill!: Phaser.GameObjects.Graphics;
+  private backdrop!: Phaser.GameObjects.Image;
+  private disposeSky: (() => void) | null = null;
   private landingPending = false;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private finished = false;
 
-  constructor(private readonly levelIndex: number, private readonly events_: SceneEvents) {
+  constructor(private readonly levelIndex: number, private readonly events_: SceneEvents, private viewport: Viewport) {
     super("level");
   }
 
   preload(): void {
     this.load.on("loaderror", () => this.events_.onError("Failed to load game assets"));
     this.load.spritesheet("hero", "/hero.png", { frameWidth: 140, frameHeight: 120 });
+    loadBackdrop(this, this.levelIndex);
+    this.load.spritesheet(ENEMY_SHEET.key, ENEMY_SHEET.url, { frameWidth: ENEMY_SHEET.frameWidth, frameHeight: ENEMY_SHEET.frameHeight });
   }
 
   create(): void {
-    if (!this.textures.exists("hero")) return;
+    if (!["hero", ENEMY_SHEET.key, `back-${this.levelIndex}`, `ground-${this.levelIndex}`, `ledge-${this.levelIndex}`].every((key) => this.textures.exists(key))) return;
     this.level = LEVELS[this.levelIndex]!;
     createTextures(this);
+    this.textures.get(ENEMY_SHEET.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     createSlimeAnimations(this);
 
     const worldWidth = this.level.width * TILE;
     const worldHeight = ROWS * TILE;
-    this.physics.world.setBounds(0, 0, worldWidth, worldHeight + 200);
+    this.physics.world.setBounds(0, this.viewTop(), worldWidth, worldHeight + 200 - this.viewTop());
     this.physics.world.setBoundsCollision(true, true, true, false);
-    this.paintBackground(worldHeight);
+    this.paintBackground();
 
     this.sparks = this.add
       .particles(0, 0, "spark", { speed: { min: 60, max: 170 }, lifespan: 420, scale: { start: 1, end: 0 }, emitting: false })
       .setDepth(6);
     const solids = this.buildTerrain();
     this.spawn.set(2 * TILE, GROUND_ROW * TILE - 36);
-    this.hero = new Hero(this, this.spawn.x, ENTRANCE_HEIGHT);
+    this.hero = new Hero(this, this.spawn.x, this.viewTop() + ENTRANCE_HEIGHT);
     this.hero.setCollideWorldBounds(true);
     this.physics.add.collider(this.hero, solids);
     this.physics.add.collider(this.hero, this.movers);
@@ -81,7 +98,8 @@ export class LevelScene extends Phaser.Scene {
     this.buildGoal();
     if (this.level.bossX !== undefined) this.buildBoss(this.level.bossX, solids);
 
-    this.cameras.main.setBounds(0, 0, worldWidth, worldHeight).startFollow(this.hero, true, 0.12, 0.12);
+    this.cameras.main.startFollow(this.hero, true, 0.12, 0.12);
+    this.applyViewport(this.viewport);
     this.emitHud();
     this.events_.onReady();
     this.hero.dropIn(() => {
@@ -103,7 +121,9 @@ export class LevelScene extends Phaser.Scene {
       const { min, max } = walker.data.values as { min: number; max: number };
       if (walker.x <= min) walker.setVelocityX(60);
       else if (walker.x >= max) walker.setVelocityX(-60);
-      walker.setFlipX((walker.body?.velocity.x ?? 0) < 0);
+      const shot = walker.getData("shot") as number | null;
+      const range = this.viewport.portrait ? SHOT_RANGE_PORTRAIT : SHOT_RANGE;
+      if (shot !== null && !this.hero.isEntering) tryShoot(this, walker, this.hero, shot, range, () => this.damage(false));
     }
     for (const mover of this.movers) {
       const { min, max } = mover.data.values as { min: number; max: number };
@@ -111,40 +131,85 @@ export class LevelScene extends Phaser.Scene {
       else if (mover.x >= max) mover.setVelocityX(-70);
     }
     this.updateBoss();
+    this.lookAhead();
 
     if (this.hero.y > ROWS * TILE + 60) this.damage(true);
   }
 
-  private paintBackground(height: number): void {
-    const [top, bottom] = this.level.sky;
-    const { width, height: viewHeight } = this.scale;
-    this.add.graphics().fillGradientStyle(top, top, bottom, bottom).fillRect(0, 0, width, viewHeight).setScrollFactor(0);
-    createNightSky(this);
-    const skyline = this.add.graphics().setScrollFactor(0.3, 1);
-    skyline.fillStyle(0x0b1020, 0.45);
-    for (let x = 0, i = 0; x < this.level.width * TILE; x += 90, i++) {
-      const towerHeight = 90 + ((i * 53) % 140);
-      skyline.fillRect(x, height - towerHeight, 64, towerHeight);
-    }
+  private viewBottom(): number {
+    return this.viewport.portrait ? GROUND_ROW * TILE + PORTRAIT_GROUND_DEPTH : ROWS * TILE;
+  }
+
+  /** Tall screens see extra sky above the level instead of empty space below it. */
+  private viewTop(): number {
+    return Math.min(0, this.viewBottom() - this.viewport.height);
+  }
+
+  applyViewport(viewport: Viewport): void {
+    this.viewport = viewport;
+    if (!this.skyFill) return;
+    const size = canvasSize(viewport);
+    // Zoom scales screen-fixed objects about the canvas centre, so the sky is laid out around it.
+    const screen = new Phaser.Geom.Rectangle((size.width - viewport.width) / 2, (size.height - viewport.height) / 2, viewport.width, viewport.height);
+    const { sky, openSky } = BACKDROPS[this.levelIndex]!;
+    this.skyFill.clear().fillStyle(sky).fillRectShape(screen);
+    this.disposeSky?.();
+    // Outdoor art hides the sky, so stars and comet are drawn over its upper band.
+    this.disposeSky = createNightSky(this, screen, openSky ? { depth: -0.5, band: 0.2 } : { depth: -1.5, band: 0.6 });
+    this.placeBackdrop(screen.x);
+    const worldWidth = this.level.width * TILE;
+    this.physics.world.setBounds(0, this.viewTop(), worldWidth, ROWS * TILE + 200 - this.viewTop());
+    this.cameras.main.setSize(size.width, size.height).setZoom(viewport.zoom).setBounds(0, this.viewTop(), worldWidth, this.viewBottom() - this.viewTop());
+  }
+
+  private lookAhead(): void {
+    const target = this.viewport.portrait ? (this.hero.flipX ? LOOK_AHEAD : -LOOK_AHEAD) : 0;
+    const { followOffset } = this.cameras.main;
+    followOffset.x = Phaser.Math.Linear(followOffset.x, target, 0.05);
+  }
+
+  private paintBackground(): void {
+    const groundY = GROUND_ROW * TILE;
+    this.skyFill = this.add.graphics().setScrollFactor(0).setDepth(-2);
+    this.backdrop = this.add.image(0, groundY, `back-${this.levelIndex}`).setOrigin(0, 1).setDepth(-1);
+    this.backdrop.setScale(groundY / this.backdrop.height);
+    // Darkens the pits between ground spans.
+    this.add.rectangle(0, groundY, this.level.width * TILE, (ROWS - GROUND_ROW) * TILE, 0x05070f, 0.8).setOrigin(0).setDepth(-0.8);
+  }
+
+  /** Parallax rate is chosen so the painting spans the whole level exactly once, with no repeats. */
+  private placeBackdrop(screenX: number): void {
+    const { width } = this.viewport;
+    const rate = Phaser.Math.Clamp((this.backdrop.displayWidth - width) / (this.level.width * TILE - width), 0, 1);
+    this.backdrop.setScrollFactor(rate, 1).setX(screenX * (1 - rate));
   }
 
   private buildTerrain(): Phaser.Physics.Arcade.StaticGroup {
     const solids = this.physics.add.staticGroup();
+    const ground = `ground-${this.levelIndex}`;
+    const ledge = `ledge-${this.levelIndex}`;
+    const depth = (ROWS - GROUND_ROW) * TILE;
+    // Art is drawn as one tiled strip per span; the per-cell blocks only collide.
+    const paint = (x: number, y: number, length: number, height: number, key: string): void => {
+      this.add.tileSprite(x * TILE, y, length * TILE, height, key).setOrigin(0).setTileScale(height / this.textures.get(key).getSourceImage().height);
+    };
     for (const [x, length] of this.level.ground) {
+      paint(x, GROUND_ROW * TILE, length, depth, ground);
       for (let col = x; col < x + length; col++) {
-        for (let row = GROUND_ROW; row < ROWS; row++) solids.create((col + 0.5) * TILE, (row + 0.5) * TILE, row === GROUND_ROW ? "ground" : "soil");
+        for (let row = GROUND_ROW; row < ROWS; row++) solids.create((col + 0.5) * TILE, (row + 0.5) * TILE, "block").setVisible(false);
       }
     }
     for (const [x, row, length] of this.level.ledges) {
+      paint(x, row * TILE, length, 16, ledge);
       for (let col = x; col < x + length; col++) {
-        const tile = solids.create((col + 0.5) * TILE, row * TILE + 8, "ledge") as ArcadeSprite;
+        const tile = solids.create((col + 0.5) * TILE, row * TILE + 8, "ledge-body").setVisible(false) as ArcadeSprite;
         // One-way: the hero can jump up through ledges.
         const body = tile.body as Phaser.Physics.Arcade.StaticBody;
         body.checkCollision.down = body.checkCollision.left = body.checkCollision.right = false;
       }
     }
     this.movers = this.level.movers.map(([x, row, length, travel]) => {
-      const mover = this.physics.add.sprite((x + length / 2) * TILE, row * TILE + 8, "ledge");
+      const mover = this.physics.add.sprite((x + length / 2) * TILE, row * TILE + 8, ledge);
       mover.setDisplaySize(length * TILE, 16).setImmovable(true).setDataEnabled();
       (mover.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
       mover.data.set({ min: mover.x, max: mover.x + travel * TILE });
@@ -191,7 +256,9 @@ export class LevelScene extends Phaser.Scene {
 
   private defeat(walker: ArcadeSprite): void {
     this.burst(walker, 0x9b8cff);
-    this.splat(walker);
+    walker.disableBody(false, false);
+    this.tweens.killTweensOf(walker);
+    this.tweens.add({ targets: walker, scaleY: 0.05, scaleX: walker.scaleX * 1.4, y: walker.y + walker.displayHeight / 2, alpha: 0, duration: 240, onComplete: () => walker.setVisible(false) });
     playEffect("stomp");
   }
 
@@ -227,11 +294,14 @@ export class LevelScene extends Phaser.Scene {
         this.physics.add.overlap(this.hero, spike, () => this.damage(true));
       }
     }
-    this.walkers = this.level.walkers.map(([x, row, patrol]) => {
-      const walker = this.physics.add.sprite(x * TILE, (row + 1) * TILE - 16, "blot-idle-0").setScale(0.5).play("blot-idle");
-      (walker.body as Phaser.Physics.Arcade.Body).setAllowGravity(false).setSize(56, 44).setOffset(12, 22);
+    const cast = pickEnemies(this.level.walkers.length);
+    this.walkers = this.level.walkers.map(([x, row, patrol], index) => {
+      const { frame, shot } = cast[index]!;
+      const walker = this.physics.add.sprite(x * TILE, (row + 1) * TILE - (ENEMY_SHEET.frameHeight * ENEMY_SCALE) / 2, ENEMY_SHEET.key, frame).setScale(ENEMY_SCALE);
+      (walker.body as Phaser.Physics.Arcade.Body).setAllowGravity(false).setSize(64, 44).setOffset(40, 52);
+      this.tweens.add({ targets: walker, scaleY: ENEMY_SCALE * 0.92, duration: 320, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       walker.setDataEnabled().setVelocityX(60);
-      walker.data.set({ min: walker.x - patrol * TILE, max: walker.x + patrol * TILE });
+      walker.data.set({ min: walker.x - patrol * TILE, max: walker.x + patrol * TILE, shot });
       this.physics.add.overlap(this.hero, walker, () => {
         if (this.starMs > 0) this.defeat(walker);
         else if (this.isStomp(walker)) {
@@ -268,11 +338,12 @@ export class LevelScene extends Phaser.Scene {
   private updateBoss(): void {
     const { boss } = this;
     if (!boss?.body?.enable) return;
-    if (Math.abs(this.hero.x - boss.x) < BOSS_STORY_RANGE) this.tell("boss");
+    const range = this.viewport.portrait ? BOSS_STORY_RANGE_PORTRAIT : BOSS_STORY_RANGE;
+    if (Math.abs(this.hero.x - boss.x) < range) this.tell("boss");
     const distance = this.hero.x - boss.x;
     const speed = 60 + (BOSS_HP - this.bossHp) * 35;
     const stunned = this.time.now < this.bossSafeUntil;
-    boss.setVelocityX(!stunned && Math.abs(distance) < 420 ? Math.sign(distance) * speed : 0);
+    boss.setVelocityX(!stunned && Math.abs(distance) < range - 10 ? Math.sign(distance) * speed : 0);
     boss.setAlpha(stunned ? 0.5 : 1);
   }
 

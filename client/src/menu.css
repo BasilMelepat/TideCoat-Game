@@ -8,18 +8,16 @@
 .dock { --tile: 96px; bottom: 0; height: var(--ground); border-top: 8px solid #58b39a; animation-duration: 0.9s !important; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2796%27%20height%3D%2796%27%20viewBox%3D%270%200%2096%2096%27%3E%3Crect%20width%3D%2796%27%20height%3D%2796%27%20fill%3D%27%232b2745%27/%3E%3Crect%20x%3D%274%27%20y%3D%2716%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%2752%27%20y%3D%2716%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%2728%27%20y%3D%2740%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%2776%27%20y%3D%2740%27%20width%3D%2720%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%270%27%20y%3D%2740%27%20width%3D%2720%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%274%27%20y%3D%2764%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3Crect%20x%3D%2752%27%20y%3D%2764%27%20width%3D%2740%27%20height%3D%2712%27%20fill%3D%27%23383255%27/%3E%3C/svg%3E") 0 0 / var(--tile) 96px; }
 @keyframes scroll { to { background-position-x: calc(var(--tile) * -1); } }
 
-.pose-walk .layer { animation-play-state: running; }
-.pose-run .layer { animation-play-state: running; }
-.pose-run .dock { animation-duration: 0.4s !important; }
+.scene .layer { animation-play-state: running; }
+.scene .dock { animation-duration: 0.4s !important; }
 
-.hero-button { position: absolute; left: 50%; bottom: calc(var(--ground) - 2 * var(--unit)); translate: -50% 0; padding: 0; border: 0; background: none; }
-.hero-sprite { display: block; width: calc(140 * var(--unit)); height: calc(120 * var(--unit)); background: url("/hero-menu.png") 0 0 / calc(700 * var(--unit)) calc(480 * var(--unit)); animation: blink 3s steps(1) infinite; }
-.pose-walk .hero-sprite { background-position-y: calc(-120 * var(--unit)); animation: frames 0.55s steps(5) infinite; }
+.menu-slime { position: absolute; left: var(--hero-x, 50%); bottom: calc(var(--ground) - 2px); width: calc(66 * var(--unit)); height: calc(44 * var(--unit)); margin-left: calc(-33 * var(--unit)); background: url("/enemies.webp") 0 0 / 500% 400%; image-rendering: pixelated; visibility: hidden; }
+.hero-button { position: absolute; z-index: 1; left: var(--hero-x, 50%); bottom: calc(var(--ground) - 2 * var(--unit)); translate: -50% 0; padding: 0; border: 0; background: none; }
+.hero-sprite { display: block; width: calc(140 * var(--unit)); height: calc(120 * var(--unit)); background: url("/hero-menu.png") 0 0 / calc(700 * var(--unit)) calc(480 * var(--unit)); }
 .pose-run .hero-sprite { background-position-y: calc(-240 * var(--unit)); animation: frames 0.38s steps(5) infinite; }
 .pose-jump .hero-sprite { background-position-y: calc(-360 * var(--unit)); animation: frames 0.9s steps(5) forwards, leap 0.9s forwards; }
 @keyframes frames { from { background-position-x: 0; } to { background-position-x: calc(-700 * var(--unit)); } }
-@keyframes blink { 0% { background-position-x: 0; } 90% { background-position-x: calc(-420 * var(--unit)); } 96% { background-position-x: 0; } }
-@keyframes leap { 0%, 100% { transform: translateY(0); animation-timing-function: ease-out; } 50% { transform: translateY(calc(-42 * var(--unit))); animation-timing-function: ease-in; } }
+@keyframes leap { 0%, 100% { transform: translateY(0); animation-timing-function: ease-out; } 50% { transform: translateY(calc(-48 * var(--unit))); animation-timing-function: ease-in; } }
 .scene-note { position: absolute; inset: 50% 0 auto; text-align: center; }
 
 .scene-title { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 0; right: 0; text-align: center; z-index: 1; pointer-events: none; }
@@ -35,7 +33,7 @@
 
 @media (orientation: portrait) {
   .menu { grid-template-columns: 1fr; grid-template-rows: minmax(220px, 45%) minmax(0, 1fr); }
-  .scene { --unit: clamp(1.2px, 0.24vh, 2.2px); }
+  .scene { --unit: clamp(1px, 0.165vh, 2px); }
   .panel { border-left: 0; border-top: 2px solid #5fb6c955; justify-content: flex-start; }
 }
 
@@ -51,7 +49,7 @@
   .brand { position: absolute; inset: 0; }
   .scene { --unit: clamp(1.7px, 0.27vh, 2.4px); --ground: 250px; }
   .moon { top: 17%; right: 22%; width: 88px; height: 88px; }
-  .hero-button { left: 30%; }
+  .scene { --hero-x: 30%; }
   .scene-title { top: 40px; left: 56px; right: auto; text-align: left; }
   .scene-title h1 { font-size: 80px; }
   .panel { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: grid; grid-template-rows: auto 1fr auto auto auto; grid-template-columns: minmax(0, 1100px); justify-content: center; gap: 14px; padding: 28px 40px 16px; background: none; border: 0; }
