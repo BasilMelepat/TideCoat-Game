@@ -124,6 +124,15 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
     setStatus(paused ? "playing" : "paused");
   };
 
+  useEffect(() => {
+    if (status !== "playing" && status !== "paused") return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.code === "Escape" && !event.repeat) togglePause();
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  });
+
   const definition = LEVELS[level]!;
   const isLast = level === LEVELS.length - 1;
 

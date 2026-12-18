@@ -69,15 +69,7 @@
 .night-sky { position: absolute; inset: 0 0 30% 0; pointer-events: none; container-type: size; }
 .twinkle { position: absolute; border-radius: 50%; background: #fff6d8; animation: twinkle ease-in-out infinite alternate; }
 @keyframes twinkle { from { opacity: 0.15; } to { opacity: 1; } }
-.comet { position: absolute; top: 6%; left: 0; width: 140px; height: 3px; border-radius: 3px; opacity: 0; background: linear-gradient(90deg, #bfe9ff00, #bfe9ffaa 70%, #fff); box-shadow: 6px 0 10px -2px #bfe9ff; animation: comet var(--interval) linear infinite; }
-/* The flight fills the first 16% of the interval (about 1.4s); the rest is the pause between comets. */
-@keyframes comet {
-  0% { opacity: 0; transform: translate(-140px, 0) rotate(18deg); }
-  2% { opacity: 1; }
-  16%, 100% { opacity: 0; transform: translate(80cqw, 26cqw) rotate(18deg); }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .twinkle { animation: none; }
-  .comet { display: none; }
 }

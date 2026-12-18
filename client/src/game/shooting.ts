@@ -16,7 +16,7 @@ export const tryShoot = (scene: Phaser.Scene, shooter: Phaser.Physics.Arcade.Spr
   scene.time.delayedCall(WARNING_MS, () => {
     shooter.clearTint();
     if (!shooter.body?.enable) return;
-    const shot = scene.physics.add.sprite(shooter.x, shooter.y + 8, "spark").setTint(tint).setScale(1.6).setDepth(5);
+    const shot = scene.physics.add.sprite(shooter.x, shooter.y + 18, "spark").setTint(tint).setScale(2).setDepth(5);
     shot.body.setAllowGravity(false);
     shot.setVelocityX(Math.sign(hero.x - shooter.x || 1) * SPEED);
     const collider = scene.physics.add.overlap(hero, shot, () => {

@@ -1,5 +1,4 @@
-import type { CSSProperties } from "react";
-import { COMET_INTERVAL_MS, createStars } from "../game/stars";
+import { createStars } from "../game/stars";
 
 const STARS = createStars(90);
 
@@ -12,6 +11,5 @@ export const NightSky = () => (
         style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: radius * 2, height: radius * 2, animationDuration: `${period}ms`, animationDelay: `-${delay}ms` }}
       />
     ))}
-    <span className="comet" style={{ "--interval": `${COMET_INTERVAL_MS}ms` } as CSSProperties} />
   </div>
 );

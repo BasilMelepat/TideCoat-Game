@@ -10,6 +10,11 @@ const BUFFER_MS = 120;
 const LAND_MS = 90;
 const ENTRANCE_LAND_MS = 380;
 const ENTRANCE_DIVE_SPEED = 300;
+export const HERO_SCALE = 0.85;
+// Frame-space hit box; the spawn height is derived from it so the two cannot drift.
+const BODY = { width: 36, height: 92, x: 52, y: 26 } as const;
+/** Distance from the sprite centre down to the feet, in world units. */
+export const HERO_FOOT_OFFSET = (BODY.y + BODY.height - 60) * HERO_SCALE;
 
 const ANIMATIONS = [
   // Mostly still, with a blink.
@@ -33,8 +38,8 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, "hero", 0);
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setScale(0.6).setDepth(5);
-    this.body.setSize(36, 92).setOffset(52, 26).setMaxVelocityY(720);
+    this.setScale(HERO_SCALE).setDepth(5);
+    this.body.setSize(BODY.width, BODY.height).setOffset(BODY.x, BODY.y).setMaxVelocityY(720);
     for (const { key, frames, frameRate } of ANIMATIONS) {
       if (scene.anims.exists(key)) continue;
       scene.anims.create({ key, frames: scene.anims.generateFrameNumbers("hero", { frames: [...frames] }), frameRate, repeat: -1 });

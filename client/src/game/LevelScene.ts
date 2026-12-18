@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { GROUND_ROW, LEVELS, PHYSICS, ROWS, TILE, type Level } from "../../../shared/levels";
 import { MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playEffect } from "./audio";
-import { Hero } from "./Hero";
+import { Hero, HERO_FOOT_OFFSET } from "./Hero";
 import { BACKDROPS, loadBackdrop } from "./backdrops";
 import { ENEMY_SHEET, pickEnemies } from "./enemies";
 import { tryShoot } from "./shooting";
@@ -23,7 +23,10 @@ export interface SceneEvents {
 
 const BOSS_HP = 3;
 // Slightly beyond the boss's 420px aggro range, so it speaks before it charges.
-const ENEMY_SCALE = 0.55;
+const ENEMY_SCALE = 0.75;
+const WARDEN_SCALE = 1.55;
+/** Keeps flags and the exit in proportion with the hero. */
+const PROP_SCALE = 1.4;
 const SHOT_RANGE = 340;
 const SHOT_RANGE_PORTRAIT = 180;
 const BOSS_STORY_RANGE = 430;
@@ -87,7 +90,7 @@ export class LevelScene extends Phaser.Scene {
       .particles(0, 0, "spark", { speed: { min: 60, max: 170 }, lifespan: 420, scale: { start: 1, end: 0 }, emitting: false })
       .setDepth(6);
     const solids = this.buildTerrain();
-    this.spawn.set(2 * TILE, GROUND_ROW * TILE - 36);
+    this.spawn.set(2 * TILE, GROUND_ROW * TILE - HERO_FOOT_OFFSET - 2);
     this.hero = new Hero(this, this.spawn.x, this.viewTop() + ENTRANCE_HEIGHT);
     this.hero.setCollideWorldBounds(true);
     this.physics.add.collider(this.hero, solids);
@@ -154,7 +157,7 @@ export class LevelScene extends Phaser.Scene {
     const { sky, openSky } = BACKDROPS[this.levelIndex]!;
     this.skyFill.clear().fillStyle(sky).fillRectShape(screen);
     this.disposeSky?.();
-    // Outdoor art hides the sky, so stars and comet are drawn over its upper band.
+    // Outdoor art hides the sky, so stars are drawn over its upper band.
     this.disposeSky = createNightSky(this, screen, openSky ? { depth: -0.5, band: 0.2 } : { depth: -1.5, band: 0.6 });
     this.placeBackdrop(screen.x);
     const worldWidth = this.level.width * TILE;
@@ -277,11 +280,11 @@ export class LevelScene extends Phaser.Scene {
       playEffect("power");
     });
     for (const x of this.level.checkpoints) {
-      const flag = this.physics.add.staticSprite(x * TILE, GROUND_ROW * TILE - 24, "flag").setTint(0x8899aa);
+      const flag = this.physics.add.staticSprite(x * TILE, GROUND_ROW * TILE - 24 * PROP_SCALE, "flag").setTint(0x8899aa).setScale(PROP_SCALE).refreshBody();
       this.physics.add.overlap(this.hero, flag, () => {
         if (flag.tintTopLeft !== 0x6ee7b7) playEffect("checkpoint");
         flag.setTint(0x6ee7b7);
-        this.spawn.set(Math.max(this.spawn.x, flag.x), GROUND_ROW * TILE - 36);
+        this.spawn.set(Math.max(this.spawn.x, flag.x), GROUND_ROW * TILE - HERO_FOOT_OFFSET - 2);
       });
     }
   }
@@ -314,14 +317,14 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private buildGoal(): void {
-    this.goal = this.physics.add.staticSprite((this.level.goalX + 0.5) * TILE, GROUND_ROW * TILE - 32, "door");
+    this.goal = this.physics.add.staticSprite((this.level.goalX + 0.5) * TILE, GROUND_ROW * TILE - 32 * PROP_SCALE, "door").setScale(PROP_SCALE).refreshBody();
     this.physics.add.overlap(this.hero, this.goal, () => this.win());
   }
 
   private buildBoss(tileX: number, solids: Phaser.Physics.Arcade.StaticGroup): void {
     this.bossHp = BOSS_HP;
     this.goal.disableBody(true, true);
-    const boss = this.physics.add.sprite(tileX * TILE, (GROUND_ROW - 2) * TILE, "warden-idle-0").setScale(1.15).play("warden-idle");
+    const boss = this.physics.add.sprite(tileX * TILE, (GROUND_ROW - 2) * TILE, "warden-idle-0").setScale(WARDEN_SCALE).play("warden-idle");
     (boss.body as Phaser.Physics.Arcade.Body).setSize(64, 48).setOffset(8, 18);
     this.physics.add.collider(boss, solids);
     this.physics.add.overlap(this.hero, boss, () => this.hitBoss());

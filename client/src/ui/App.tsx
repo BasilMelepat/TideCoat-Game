@@ -71,7 +71,7 @@ export const App = () => {
       </Suspense>
     );
   }
-  if (screen.name === "scores") return <Leaderboard onClose={() => setScreen({ name: "menu" })} />;
+  if (screen.name === "scores") return <Leaderboard player={save.session?.nickname} onClose={() => setScreen({ name: "menu" })} />;
 
   return (
     <main className="menu">

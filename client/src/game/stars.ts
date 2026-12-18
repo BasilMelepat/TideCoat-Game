@@ -1,6 +1,3 @@
-export const COMET_INTERVAL_MS = 9000;
-export const COMET_FLIGHT_MS = 1400;
-
 export interface Star {
   /** Position as a fraction of the sky area. */
   x: number;
