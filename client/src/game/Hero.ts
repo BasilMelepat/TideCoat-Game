@@ -25,6 +25,30 @@ const ANIMATIONS = [
 
 const JUMP_FRAME = { launch: 15, rise: 16, apex: 17, fall: 18, land: 19 } as const;
 
+/** A ledge corner the hero can catch. `side` is the direction from the hero toward the ledge. */
+export interface ClimbEdge {
+  x: number;
+  y: number;
+  side: 1 | -1;
+}
+
+export const CLIMB_SHEET = { key: "hero-climb", url: "/hero-climb.png", frameWidth: 216, frameHeight: 336 } as const;
+// The sheet is drawn at twice the game sprite's resolution.
+const CLIMB_SCALE = HERO_SCALE / 2;
+// Per frame: time on screen and the ledge corner's position inside the cell (px). The corner stays pinned while the pose changes.
+const CLIMB_FRAMES = [
+  { ms: 170, corner: [138, 14] },
+  { ms: 170, corner: [143, 47] },
+  { ms: 130, corner: [158, 73] },
+  { ms: 130, corner: [97, 166] },
+  { ms: 130, corner: [71, 164] },
+  { ms: 160, corner: [24, 179] },
+] as const;
+/** How far past the corner the hero stands once up. */
+const CLIMB_LANDING_OFFSET = 28;
+const GRAB_REACH = { inside: 6, outside: 14, handsMin: 0, handsMax: 48 } as const;
+const GRAB_MIN_RISE_SPEED = -60;
+
 export class Hero extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
   private coyote = 0;
@@ -33,6 +57,8 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
   private jumpHeld = false;
   private wasGrounded = true;
   private entrance: { poseMs: number; onDone: () => void } | null = null;
+  private edges: readonly ClimbEdge[] = [];
+  private climb: { edge: ClimbEdge; elapsed: number } | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, "hero", 0);
@@ -57,6 +83,14 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     return this.entrance !== null;
   }
 
+  get isClimbing(): boolean {
+    return this.climb !== null;
+  }
+
+  setEdges(edges: readonly ClimbEdge[]): void {
+    this.edges = edges;
+  }
+
   bounce(): void {
     this.setVelocityY(-PHYSICS.jumpVelocity * 0.7);
   }
@@ -65,6 +99,10 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     const grounded = this.body.blocked.down || this.body.touching.down;
     if (this.entrance) {
       this.stepEntrance(delta, grounded, this.entrance);
+      return;
+    }
+    if (this.climb) {
+      this.stepClimb(delta, this.climb);
       return;
     }
     const direction = Number(controls.right) - Number(controls.left);
@@ -87,7 +125,56 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
 
     this.landing = grounded && !this.wasGrounded ? LAND_MS : this.landing - delta;
     this.wasGrounded = grounded;
-    this.animate(grounded);
+    const edge = grounded ? undefined : this.findGrabbableEdge(direction);
+    if (edge) this.startClimb(edge);
+    else this.animate(grounded);
+  }
+
+  private findGrabbableEdge(direction: number): ClimbEdge | undefined {
+    if (direction === 0 || this.body.velocity.y < GRAB_MIN_RISE_SPEED) return undefined;
+    const { top, left, right } = this.body;
+    return this.edges.find(({ x, y, side }) => {
+      if (side !== direction) return false;
+      const gap = side > 0 ? x - right : left - x;
+      const hands = y - top;
+      return gap >= -GRAB_REACH.inside && gap <= GRAB_REACH.outside && hands >= GRAB_REACH.handsMin && hands <= GRAB_REACH.handsMax;
+    });
+  }
+
+  private startClimb(edge: ClimbEdge): void {
+    this.climb = { edge, elapsed: 0 };
+    this.body.enable = false;
+    this.setVelocity(0, 0).setAcceleration(0, 0);
+    this.setTexture(CLIMB_SHEET.key).setScale(CLIMB_SCALE).setFlipX(edge.side < 0);
+    this.anims.stop();
+    this.poseClimb(0, edge);
+  }
+
+  private stepClimb(delta: number, climb: NonNullable<Hero["climb"]>): void {
+    // A button held through the climb must not fire a jump the moment it ends.
+    this.jumpHeld = controls.jump;
+    climb.elapsed += delta;
+    let remaining = climb.elapsed;
+    const index = CLIMB_FRAMES.findIndex(({ ms }) => (remaining -= ms) < 0);
+    if (index < 0) {
+      this.finishClimb(climb.edge);
+      return;
+    }
+    this.poseClimb(index, climb.edge);
+  }
+
+  private poseClimb(index: number, { x, y }: ClimbEdge): void {
+    const [cornerX, cornerY] = CLIMB_FRAMES[index]!.corner;
+    this.setFrame(index).setOrigin(cornerX / CLIMB_SHEET.frameWidth, cornerY / CLIMB_SHEET.frameHeight).setPosition(x, y);
+  }
+
+  private finishClimb({ x, y, side }: ClimbEdge): void {
+    this.climb = null;
+    this.setTexture("hero", 0).setScale(HERO_SCALE).setOrigin(0.5).setFlipX(side < 0);
+    this.enableBody(true, x + side * CLIMB_LANDING_OFFSET, y - HERO_FOOT_OFFSET - 1, true, true);
+    this.body.setSize(BODY.width, BODY.height).setOffset(BODY.x, BODY.y);
+    this.setVelocity(0, 0);
+    this.wasGrounded = true;
   }
 
   private stepEntrance(delta: number, grounded: boolean, entrance: NonNullable<Hero["entrance"]>): void {

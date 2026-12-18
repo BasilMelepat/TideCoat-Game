@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { GROUND_ROW, LEVELS, PHYSICS, ROWS, TILE, type Level } from "../../../shared/levels";
 import { MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playEffect } from "./audio";
-import { Hero, HERO_FOOT_OFFSET } from "./Hero";
+import { CLIMB_SHEET, type ClimbEdge, Hero, HERO_FOOT_OFFSET } from "./Hero";
 import { BACKDROPS, loadBackdrop } from "./backdrops";
 import { ENEMY_SHEET, pickEnemies } from "./enemies";
 import { tryShoot } from "./shooting";
@@ -71,12 +71,13 @@ export class LevelScene extends Phaser.Scene {
   preload(): void {
     this.load.on("loaderror", () => this.events_.onError("Failed to load game assets"));
     this.load.spritesheet("hero", "/hero.png", { frameWidth: 140, frameHeight: 120 });
+    this.load.spritesheet(CLIMB_SHEET.key, CLIMB_SHEET.url, { frameWidth: CLIMB_SHEET.frameWidth, frameHeight: CLIMB_SHEET.frameHeight });
     loadBackdrop(this, this.levelIndex);
     this.load.spritesheet(ENEMY_SHEET.key, ENEMY_SHEET.url, { frameWidth: ENEMY_SHEET.frameWidth, frameHeight: ENEMY_SHEET.frameHeight });
   }
 
   create(): void {
-    if (!["hero", ENEMY_SHEET.key, `back-${this.levelIndex}`, `ground-${this.levelIndex}`, `ledge-${this.levelIndex}`, ...(BACKDROPS[this.levelIndex]!.caps ? [`pit-start-${this.levelIndex}`, `pit-end-${this.levelIndex}`] : [])].every((key) => this.textures.exists(key))) return;
+    if (!["hero", CLIMB_SHEET.key, ENEMY_SHEET.key, `back-${this.levelIndex}`, `ground-${this.levelIndex}`, `ledge-${this.levelIndex}`, ...(BACKDROPS[this.levelIndex]!.caps ? [`pit-start-${this.levelIndex}`, `pit-end-${this.levelIndex}`] : [])].every((key) => this.textures.exists(key))) return;
     this.level = LEVELS[this.levelIndex]!;
     createTextures(this);
     this.textures.get(ENEMY_SHEET.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -94,7 +95,7 @@ export class LevelScene extends Phaser.Scene {
     const solids = this.buildTerrain();
     this.spawn.set(2 * TILE, GROUND_ROW * TILE - HERO_FOOT_OFFSET - 2);
     this.hero = new Hero(this, this.spawn.x, this.viewTop() + ENTRANCE_HEIGHT);
-    this.hero.setCollideWorldBounds(true);
+    this.hero.setCollideWorldBounds(true).setEdges(this.climbEdges());
     this.physics.add.collider(this.hero, solids);
     this.physics.add.collider(this.hero, this.movers);
 
@@ -229,6 +230,22 @@ export class LevelScene extends Phaser.Scene {
       return mover;
     });
     return solids;
+  }
+
+  /** Top corners of ground spans (not shared with a neighbour or the world edge) and of fixed ledges. */
+  private climbEdges(): ClimbEdge[] {
+    const groundTop = GROUND_ROW * TILE;
+    const worldTiles = this.level.width;
+    const covered = (tile: number): boolean => this.level.ground.some(([x, length]) => tile >= x && tile < x + length);
+    const ground = this.level.ground.flatMap(([x, length]): ClimbEdge[] => [
+      ...(x > 0 && !covered(x - 1) ? [{ x: x * TILE, y: groundTop, side: 1 as const }] : []),
+      ...(x + length < worldTiles && !covered(x + length) ? [{ x: (x + length) * TILE, y: groundTop, side: -1 as const }] : []),
+    ]);
+    const ledges = this.level.ledges.flatMap(([x, row, length]): ClimbEdge[] => [
+      { x: x * TILE, y: row * TILE, side: 1 },
+      { x: (x + length) * TILE, y: row * TILE, side: -1 },
+    ]);
+    return [...ground, ...ledges];
   }
 
   /** Draws the painted wall faces at both sides of every gap, above the ground strip. */
