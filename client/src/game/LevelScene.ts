@@ -24,7 +24,7 @@ export interface SceneEvents {
 const BOSS_HP = 3;
 // Slightly beyond the boss's 420px aggro range, so it speaks before it charges.
 /** Platform art is taller than its 16-unit collision slab: the lanterns hang below it. */
-const LEDGE_ART_HEIGHT = 40;
+const LEDGE_ART_HEIGHT = 34;
 const ENEMY_SCALE = 0.75;
 const WARDEN_SCALE = 1.55;
 /** Keeps flags and the exit in proportion with the hero. */
@@ -76,7 +76,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   create(): void {
-    if (!["hero", ENEMY_SHEET.key, `back-${this.levelIndex}`, `ground-${this.levelIndex}`, `ledge-${this.levelIndex}`, ...(BACKDROPS[this.levelIndex]!.pit ? [`pit-${this.levelIndex}`] : [])].every((key) => this.textures.exists(key))) return;
+    if (!["hero", ENEMY_SHEET.key, `back-${this.levelIndex}`, `ground-${this.levelIndex}`, `ledge-${this.levelIndex}`, ...(BACKDROPS[this.levelIndex]!.caps ? [`pit-start-${this.levelIndex}`, `pit-end-${this.levelIndex}`] : [])].every((key) => this.textures.exists(key))) return;
     this.level = LEVELS[this.levelIndex]!;
     createTextures(this);
     this.textures.get(ENEMY_SHEET.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -179,29 +179,14 @@ export class LevelScene extends Phaser.Scene {
     this.skyFill = this.add.graphics().setScrollFactor(0).setDepth(-2);
     const { fullHeight, floor } = BACKDROPS[this.levelIndex]!;
     this.backdrop = this.add.image(0, groundY, `back-${this.levelIndex}`).setOrigin(0, 1).setDepth(-1);
-    const scale = fullHeight ? (ROWS * TILE) / this.backdrop.height : groundY / floor;
-    // Anchor the walkway line to the ground top; whatever lies below it hides behind the ground.
-    this.backdrop.setScale(scale).setY(groundY + (this.backdrop.height - floor) * scale);
-    // Darkens the pits between ground spans.
-    this.add.rectangle(0, groundY, this.level.width * TILE, (ROWS - GROUND_ROW) * TILE, 0x05070f, 0.8).setOrigin(0).setDepth(-0.8);
-    if (BACKDROPS[this.levelIndex]!.pit) this.paintPits(groundY);
-  }
-
-  /** Fills each gap between ground spans with the painted space under the pier. */
-  private paintPits(groundY: number): void {
-    const key = `pit-${this.levelIndex}`;
-    const { width: sourceWidth, height: sourceHeight } = this.textures.get(key).getSourceImage();
-    const depth = (ROWS - GROUND_ROW) * TILE;
-    const spans = [...this.level.ground].sort(([a], [b]) => a - b);
-    spans.slice(1).forEach(([start], index) => {
-      const [previousStart, previousLength] = spans[index]!;
-      const left = (previousStart + previousLength) * TILE;
-      const width = start * TILE - left;
-      if (width <= 0) return;
-      // Scale to cover the gap, then crop the overflow so one image never spills onto the ground.
-      const scale = Math.max(depth / sourceHeight, width / sourceWidth);
-      this.add.image(left, groundY, key).setOrigin(0).setScale(scale).setCrop(0, 0, width / scale, depth / scale).setDepth(-0.7);
-    });
+    if (fullHeight) {
+      this.backdrop.setScale((ROWS * TILE) / this.backdrop.height).setY(ROWS * TILE);
+    } else {
+      const scale = groundY / floor;
+      this.backdrop.setScale(scale).setY(groundY + (this.backdrop.height - floor) * scale);
+    }
+    // Levels with a partial backdrop darken the pits below it; full-height art shows through instead.
+    if (!fullHeight) this.add.rectangle(0, groundY, this.level.width * TILE, (ROWS - GROUND_ROW) * TILE, 0x05070f, 0.8).setOrigin(0).setDepth(-0.8);
   }
 
   /** Parallax rate is chosen so the painting spans the whole level exactly once, with no repeats. */
@@ -234,6 +219,7 @@ export class LevelScene extends Phaser.Scene {
         body.checkCollision.down = body.checkCollision.left = body.checkCollision.right = false;
       }
     }
+    if (BACKDROPS[this.levelIndex]!.caps) this.paintGapEdges(depth);
     this.movers = this.level.movers.map(([x, row, length, travel]) => {
       const mover = this.physics.add.sprite((x + length / 2) * TILE, row * TILE + 8, "ledge-body");
       mover.setVisible(false).setDisplaySize(length * TILE, 16).setImmovable(true).setDataEnabled();
@@ -243,6 +229,20 @@ export class LevelScene extends Phaser.Scene {
       return mover;
     });
     return solids;
+  }
+
+  /** Draws the painted wall faces at both sides of every gap, above the ground strip. */
+  private paintGapEdges(depth: number): void {
+    const spans = [...this.level.ground].sort(([a], [b]) => a - b);
+    const edge = (kind: "start" | "end", x: number): void => {
+      const cap = this.add.image(x, GROUND_ROW * TILE, `pit-${kind}-${this.levelIndex}`).setOrigin(kind === "start" ? 1 : 0, 0).setDepth(1);
+      cap.setScale(depth / cap.height);
+    };
+    spans.slice(1).forEach(([start], index) => {
+      const [previousStart, previousLength] = spans[index]!;
+      edge("start", (previousStart + previousLength) * TILE);
+      edge("end", start * TILE);
+    });
   }
 
   private addPickups(points: Level["shards"], texture: "coin" | "heart" | "star", collect: () => void): void {
