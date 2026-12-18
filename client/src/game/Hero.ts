@@ -12,7 +12,7 @@ const ENTRANCE_LAND_MS = 380;
 const ENTRANCE_DIVE_SPEED = 300;
 export const HERO_SCALE = 0.85;
 // Frame-space hit box; the spawn height is derived from it so the two cannot drift.
-const BODY = { width: 36, height: 92, x: 52, y: 26 } as const;
+const BODY = { width: 36, height: 92, x: 52, y: 20 } as const;
 /** Distance from the sprite centre down to the feet, in world units. */
 export const HERO_FOOT_OFFSET = (BODY.y + BODY.height - 60) * HERO_SCALE;
 

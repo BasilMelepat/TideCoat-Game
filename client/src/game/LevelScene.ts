@@ -23,6 +23,8 @@ export interface SceneEvents {
 
 const BOSS_HP = 3;
 // Slightly beyond the boss's 420px aggro range, so it speaks before it charges.
+/** Platform art is taller than its 16-unit collision slab: the lanterns hang below it. */
+const LEDGE_ART_HEIGHT = 40;
 const ENEMY_SCALE = 0.75;
 const WARDEN_SCALE = 1.55;
 /** Keeps flags and the exit in proportion with the hero. */
@@ -74,7 +76,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   create(): void {
-    if (!["hero", ENEMY_SHEET.key, `back-${this.levelIndex}`, `ground-${this.levelIndex}`, `ledge-${this.levelIndex}`].every((key) => this.textures.exists(key))) return;
+    if (!["hero", ENEMY_SHEET.key, `back-${this.levelIndex}`, `ground-${this.levelIndex}`, `ledge-${this.levelIndex}`, ...(BACKDROPS[this.levelIndex]!.pit ? [`pit-${this.levelIndex}`] : [])].every((key) => this.textures.exists(key))) return;
     this.level = LEVELS[this.levelIndex]!;
     createTextures(this);
     this.textures.get(ENEMY_SHEET.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -132,6 +134,7 @@ export class LevelScene extends Phaser.Scene {
       const { min, max } = mover.data.values as { min: number; max: number };
       if (mover.x <= min) mover.setVelocityX(70);
       else if (mover.x >= max) mover.setVelocityX(-70);
+      (mover.getData("art") as Phaser.GameObjects.TileSprite).setPosition(mover.x - mover.displayWidth / 2, mover.y - 8);
     }
     this.updateBoss();
     this.lookAhead();
@@ -174,10 +177,31 @@ export class LevelScene extends Phaser.Scene {
   private paintBackground(): void {
     const groundY = GROUND_ROW * TILE;
     this.skyFill = this.add.graphics().setScrollFactor(0).setDepth(-2);
+    const { fullHeight, floor } = BACKDROPS[this.levelIndex]!;
     this.backdrop = this.add.image(0, groundY, `back-${this.levelIndex}`).setOrigin(0, 1).setDepth(-1);
-    this.backdrop.setScale(groundY / this.backdrop.height);
+    const scale = fullHeight ? (ROWS * TILE) / this.backdrop.height : groundY / floor;
+    // Anchor the walkway line to the ground top; whatever lies below it hides behind the ground.
+    this.backdrop.setScale(scale).setY(groundY + (this.backdrop.height - floor) * scale);
     // Darkens the pits between ground spans.
     this.add.rectangle(0, groundY, this.level.width * TILE, (ROWS - GROUND_ROW) * TILE, 0x05070f, 0.8).setOrigin(0).setDepth(-0.8);
+    if (BACKDROPS[this.levelIndex]!.pit) this.paintPits(groundY);
+  }
+
+  /** Fills each gap between ground spans with the painted space under the pier. */
+  private paintPits(groundY: number): void {
+    const key = `pit-${this.levelIndex}`;
+    const { width: sourceWidth, height: sourceHeight } = this.textures.get(key).getSourceImage();
+    const depth = (ROWS - GROUND_ROW) * TILE;
+    const spans = [...this.level.ground].sort(([a], [b]) => a - b);
+    spans.slice(1).forEach(([start], index) => {
+      const [previousStart, previousLength] = spans[index]!;
+      const left = (previousStart + previousLength) * TILE;
+      const width = start * TILE - left;
+      if (width <= 0) return;
+      // Scale to cover the gap, then crop the overflow so one image never spills onto the ground.
+      const scale = Math.max(depth / sourceHeight, width / sourceWidth);
+      this.add.image(left, groundY, key).setOrigin(0).setScale(scale).setCrop(0, 0, width / scale, depth / scale).setDepth(-0.7);
+    });
   }
 
   /** Parallax rate is chosen so the painting spans the whole level exactly once, with no repeats. */
@@ -193,9 +217,8 @@ export class LevelScene extends Phaser.Scene {
     const ledge = `ledge-${this.levelIndex}`;
     const depth = (ROWS - GROUND_ROW) * TILE;
     // Art is drawn as one tiled strip per span; the per-cell blocks only collide.
-    const paint = (x: number, y: number, length: number, height: number, key: string): void => {
+    const paint = (x: number, y: number, length: number, height: number, key: string): Phaser.GameObjects.TileSprite =>
       this.add.tileSprite(x * TILE, y, length * TILE, height, key).setOrigin(0).setTileScale(height / this.textures.get(key).getSourceImage().height);
-    };
     for (const [x, length] of this.level.ground) {
       paint(x, GROUND_ROW * TILE, length, depth, ground);
       for (let col = x; col < x + length; col++) {
@@ -203,7 +226,7 @@ export class LevelScene extends Phaser.Scene {
       }
     }
     for (const [x, row, length] of this.level.ledges) {
-      paint(x, row * TILE, length, 16, ledge);
+      paint(x, row * TILE, length, LEDGE_ART_HEIGHT, ledge);
       for (let col = x; col < x + length; col++) {
         const tile = solids.create((col + 0.5) * TILE, row * TILE + 8, "ledge-body").setVisible(false) as ArcadeSprite;
         // One-way: the hero can jump up through ledges.
@@ -212,8 +235,9 @@ export class LevelScene extends Phaser.Scene {
       }
     }
     this.movers = this.level.movers.map(([x, row, length, travel]) => {
-      const mover = this.physics.add.sprite((x + length / 2) * TILE, row * TILE + 8, ledge);
-      mover.setDisplaySize(length * TILE, 16).setImmovable(true).setDataEnabled();
+      const mover = this.physics.add.sprite((x + length / 2) * TILE, row * TILE + 8, "ledge-body");
+      mover.setVisible(false).setDisplaySize(length * TILE, 16).setImmovable(true).setDataEnabled();
+      mover.data.set("art", paint(x, row * TILE, length, LEDGE_ART_HEIGHT, ledge));
       (mover.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
       mover.data.set({ min: mover.x, max: mover.x + travel * TILE });
       return mover;
