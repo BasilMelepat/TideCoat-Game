@@ -8,6 +8,7 @@ import { LevelScene, type SceneEvents } from "../game/LevelScene";
 import { canvasSize, getViewport } from "../game/viewport";
 import type { SceneId } from "../game/story";
 import { AudioToggles } from "./AudioToggles";
+import "../result.css";
 import { DialogueBox } from "./DialogueBox";
 
 type Status = "loading" | "playing" | "story" | "paused" | "won" | "lost" | "error";
@@ -20,6 +21,9 @@ interface Props {
   onRetry: () => void;
   onNext: () => void;
 }
+
+/** One star for clearing, one for keeping two hearts, one for every coin. */
+const rating = ({ hearts, shards }: Run, totalCoins: number): number => 1 + Number(hearts >= 2) + Number(shards >= totalCoins);
 
 const TouchButton = ({ control, label }: { control: Control; label: string }) => {
   const set = (pressed: boolean) => (event: PointerEvent<HTMLButtonElement>) => {
@@ -160,23 +164,51 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
       </div>
       {status === "story" && story && <DialogueBox key={story} scene={story} onDone={endStory} />}
       {status !== "playing" && status !== "story" && (
-        <section className="overlay" role="dialog">
-          {status === "loading" && <p>Loading…</p>}
-          {status === "error" && <p role="alert">Failed to load the level.</p>}
-          {status === "paused" && <h2>Paused</h2>}
-          {status === "paused" && <AudioToggles />}
-          {status === "lost" && <h2>Out of hearts</h2>}
-          {status === "won" && result && (
-            <>
-              <h2>{isLast ? "The tide is free" : "Level clear"}</h2>
-              <p>Score {computeScore(result)} · {(result.timeMs / 1000).toFixed(1)}s</p>
-            </>
-          )}
-          <div className="row">
-            {status === "paused" && <button onClick={togglePause}>Resume</button>}
-            {status === "won" && !isLast && <button onClick={onNext}>Next level</button>}
-            {status !== "loading" && <button onClick={onRetry}>Restart</button>}
-            <button onClick={onExit}>Menu</button>
+        <section className="overlay" role="dialog" aria-label={status}>
+          <div className={`result-card result-${status}`}>
+            {status === "loading" && <p>Loading…</p>}
+            {status === "error" && <p role="alert">Failed to load the level.</p>}
+            {status === "paused" && (
+              <>
+                <p className="result-level">{definition.name}</p>
+                <h2>Paused</h2>
+                <dl className="result-stats">
+                  <div><dt>Coins</dt><dd>{hud.shards}/{definition.shards.length}</dd></div>
+                  <div><dt>Hearts</dt><dd>{hud.hearts}/{MAX_HEARTS}</dd></div>
+                </dl>
+                <div className="pause-audio"><span>Audio</span><AudioToggles /></div>
+              </>
+            )}
+            {status === "lost" && (
+              <>
+                <h2>Out of hearts</h2>
+                <p className="result-sub">The ink pushed you back. Try again.</p>
+              </>
+            )}
+            {status === "won" && result && (
+              <>
+                <p className="result-level">{definition.name}</p>
+                <h2>{isLast ? "The tide is free" : "Level clear"}</h2>
+                <div className="rating" aria-label={`${rating(result, definition.shards.length)} of 3 stars`}>
+                  {[1, 2, 3].map((star) => (
+                    <i key={star} className={star <= rating(result, definition.shards.length) ? "earned" : undefined} style={{ animationDelay: `${star * 180}ms` }} />
+                  ))}
+                </div>
+                <p className="result-score">{computeScore(result)}</p>
+                <dl className="result-stats">
+                  <div><dt>Coins</dt><dd>{result.shards}/{definition.shards.length}</dd></div>
+                  <div><dt>Hearts</dt><dd>{result.hearts}/{MAX_HEARTS}</dd></div>
+                  <div><dt>Time</dt><dd>{(result.timeMs / 1000).toFixed(1)}s</dd></div>
+                </dl>
+              </>
+            )}
+            <div className="row">
+              {status === "paused" && <button className="primary wide" onClick={togglePause}>Resume</button>}
+              {status === "won" && !isLast && <button className="primary" onClick={onNext}>Next level</button>}
+              {status !== "loading" && <button onClick={onRetry}>Restart</button>}
+              <button onClick={onExit}>Menu</button>
+            </div>
+            {status === "paused" && <p className="pause-hint">Esc to resume</p>}
           </div>
         </section>
       )}

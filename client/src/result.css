@@ -1,0 +1,27 @@
+.result-card { width: min(92vw, 420px); display: grid; justify-items: center; gap: 12px; padding: 24px 20px 20px; background: linear-gradient(#16223ff2, #0b1020f2); border: 2px solid #5fb6c9; border-radius: 18px; box-shadow: 0 16px 48px #000a; text-align: center; }
+.result-card h2 { color: #ffe9a8; font-size: clamp(28px, 7vw, 40px); text-shadow: 0 3px 0 #0b1020; }
+.result-won { border-color: #ffd166; }
+.result-lost { border-color: #ff6b8a; }
+.result-lost h2 { color: #ff9db0; }
+.result-level { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; }
+.result-sub { opacity: 0.8; }
+.rating { display: flex; gap: 10px; }
+.rating i { width: 44px; height: 44px; background: #2a3a5e; clip-path: polygon(50% 0, 62% 35%, 98% 35%, 69% 57%, 80% 92%, 50% 71%, 20% 92%, 31% 57%, 2% 35%, 38% 35%); }
+.rating i.earned { background: #ffd166; animation: star-pop 420ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+@keyframes star-pop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+.result-score { font: 800 clamp(40px, 11vw, 60px)/1 var(--font-title); color: #fff; }
+.result-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; width: 100%; }
+.result-stats div { padding: 8px 4px; background: #1f315799; border-radius: 10px; }
+.result-stats dt { font-size: 12px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.08em; }
+.result-stats dd { margin: 0; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+.result-card .row { margin-top: 6px; }
+.result-card button.primary { background: #2e6f86; border-color: #ffd166; }
+@media (prefers-reduced-motion: reduce) { .rating i.earned { animation: none; } }
+.result-paused { border-color: #5fb6c9; }
+.result-card.result-paused .audio-toggles { display: flex; }
+.pause-audio { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 12px; background: #1f315799; border-radius: 10px; }
+.pause-audio span { font-size: 12px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.08em; }
+.result-card .row:has(.wide) { width: 100%; }
+.result-card button.wide { flex: 1 1 100%; padding: 12px; font-size: 18px; }
+.pause-hint { font-size: 12px; opacity: 0.55; }
+@media (hover: none) { .pause-hint { display: none; } }
