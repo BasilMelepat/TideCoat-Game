@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playEffect } from "../game/audio";
-import { ENEMY_SHEET } from "../game/enemies";
+import { ENEMY_SHEET, POSE } from "../game/enemies";
 import { NightSky } from "./NightSky";
 
 const JUMP_MS = 900;
 const ENEMY_PX_PER_S = 300;
 const GAP_MS = { min: 1800, spread: 3200 } as const;
 
+const SLIME_POSES = [POSE.idle, POSE.walk1, POSE.walk2];
+
 const randomFramePosition = (): string => {
-  const { columns, rows } = ENEMY_SHEET;
-  const pick = (count: number) => (Math.floor(Math.random() * count) / (count - 1)) * 100;
-  return `${pick(columns)}% ${pick(rows)}%`;
+  const pose = SLIME_POSES[Math.floor(Math.random() * SLIME_POSES.length)]!;
+  return `${(pose / (ENEMY_SHEET.columns - 1)) * 100}% 0%`;
 };
 
 type LoadState = "loading" | "ready" | "error";

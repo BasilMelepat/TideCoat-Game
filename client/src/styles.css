@@ -30,7 +30,7 @@ button[aria-pressed="true"] { background: #2e6f86; }
 .portrait { width: 72px; height: 72px; border-radius: 8px; display: grid; place-items: center; font-size: 30px; font-weight: 800; background-color: #1f3157; }
 .portrait-mr-longcoat { background-image: url("/hero-menu.png"); background-size: 896px 614px; background-position: -47px -12px; }
 .portrait-maren { background-image: url("/maren.webp"); background-size: cover; }
-.portrait-ink-warden { background-color: #1b1530; color: #ff6b8a; font-size: 24px; }
+.portrait-ebb-demon { background: #1b1530 url("/enemies.webp") -135px -923px / 1747px 1075px no-repeat; }
 .deck { display: contents; }
 
 @media (orientation: portrait) {

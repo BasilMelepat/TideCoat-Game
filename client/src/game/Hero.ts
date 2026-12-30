@@ -34,7 +34,7 @@ export interface ClimbEdge {
 
 export const CLIMB_SHEET = { key: "hero-climb", url: "/hero-climb.png", frameWidth: 216, frameHeight: 336 } as const;
 // The sheet is drawn at twice the game sprite's resolution.
-const CLIMB_SCALE = HERO_SCALE / 2;
+const CLIMB_SCALE = (HERO_SCALE / 2) * 0.8;
 // Per frame: time on screen and the ledge corner's position inside the cell (px). The corner stays pinned while the pose changes.
 const CLIMB_FRAMES = [
   { ms: 170, corner: [138, 14] },
@@ -45,7 +45,7 @@ const CLIMB_FRAMES = [
   { ms: 160, corner: [24, 179] },
 ] as const;
 /** How far past the corner the hero stands once up. */
-const CLIMB_LANDING_OFFSET = 28;
+const CLIMB_LANDING_OFFSET = 24;
 const GRAB_REACH = { inside: 6, outside: 14, handsMin: 0, handsMax: 48 } as const;
 const GRAB_MIN_RISE_SPEED = -60;
 

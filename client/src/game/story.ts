@@ -1,4 +1,4 @@
-export type Speaker = "Mr LongCoat" | "Maren" | "Ink Warden";
+export type Speaker = "Mr LongCoat" | "Maren" | "Ebb Demon";
 export type SceneId = "intro" | "boss";
 
 export interface Line {
@@ -8,18 +8,18 @@ export interface Line {
 
 export const DIALOGUES: Record<SceneId, readonly Line[]> = {
   intro: [
-    { speaker: "Maren", text: "Mr LongCoat! The Tide Lantern is gone. Without it, the sea won't turn." },
-    { speaker: "Mr LongCoat", text: "I saw the ink crawl up the lighthouse. It took the light in pieces." },
-    { speaker: "Maren", text: "The Ink Warden. It's nesting in the old Clocktower." },
-    { speaker: "Maren", text: "Your father's coat still remembers the tide. Wear it well." },
-    { speaker: "Mr LongCoat", text: "Then I'll gather every lantern coin on the way. Keep a window lit for me." },
+    { speaker: "Maren", text: "Mr LongCoat! The sea has stopped. The tide went out last night and it hasn't turned back." },
+    { speaker: "Mr LongCoat", text: "I saw it go. The harbor is bare, and things are crawling out of the mud: slimes, wreckers, drowned crews." },
+    { speaker: "Maren", text: "The Ebb Demon pulled the tide out of the bay and locked it in the Ember Spire. Whatever the tide leaves behind, it wakes." },
+    { speaker: "Maren", text: "Your father wove that coat from the first tide-thread. It remembers every wave, and it can call the sea home." },
+    { speaker: "Mr LongCoat", text: "Then I'll walk the dry seabed to the spire and bring the tide home in my father's coat." },
   ],
   boss: [
-    { speaker: "Ink Warden", text: "So the little coat climbs all this way." },
-    { speaker: "Mr LongCoat", text: "You took the harbor's light. Give it back." },
-    { speaker: "Ink Warden", text: "Light leaves. Tides leave. That coat's last owner left too." },
-    { speaker: "Mr LongCoat", text: "He left me the coat. I'm not leaving without the lantern." },
-    { speaker: "Ink Warden", text: "Then drown with it!" },
+    { speaker: "Ebb Demon", text: "A coat. Walking up my stairs. I know that weave; the last wearer begged me for mercy." },
+    { speaker: "Mr LongCoat", text: "My father wove it to bring the tide home. You took the sea. Give it back." },
+    { speaker: "Ebb Demon", text: "I took only what the sea owed me. Every wave that broke on my coast, I will keep." },
+    { speaker: "Mr LongCoat", text: "The tide isn't owed. It comes and it goes, and it always returns." },
+    { speaker: "Ebb Demon", text: "Then let us see whether the coat still remembers how to turn it." },
   ],
 };
 

@@ -4,11 +4,10 @@ import { MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playEffect } from "./audio";
 import { CLIMB_SHEET, type ClimbEdge, Hero, HERO_FOOT_OFFSET } from "./Hero";
 import { BACKDROPS, loadBackdrop } from "./backdrops";
-import { ENEMY_SHEET, pickEnemies } from "./enemies";
+import { createEnemyAnimations, ENEMY_KINDS, ENEMY_SHEET, frameOf, LEVEL_ENEMIES, pickShooters, POSE } from "./enemies";
 import { tryShoot } from "./shooting";
 import { createNightSky } from "./sky";
 import { seenScenes, type SceneId } from "./story";
-import { createSlimeAnimations } from "./slime";
 import { createTextures } from "./textures";
 import { canvasSize, type Viewport } from "./viewport";
 
@@ -25,8 +24,6 @@ const BOSS_HP = 3;
 // Slightly beyond the boss's 420px aggro range, so it speaks before it charges.
 /** Platform art is taller than its 16-unit collision slab: the lanterns hang below it. */
 const LEDGE_ART_HEIGHT = 34;
-const ENEMY_SCALE = 0.75;
-const WARDEN_SCALE = 1.55;
 /** Keeps flags and the exit in proportion with the hero. */
 const PROP_SCALE = 1.4;
 const SHOT_RANGE = 340;
@@ -80,8 +77,7 @@ export class LevelScene extends Phaser.Scene {
     if (!["hero", CLIMB_SHEET.key, ENEMY_SHEET.key, `back-${this.levelIndex}`, `ground-${this.levelIndex}`, `ledge-${this.levelIndex}`, ...(BACKDROPS[this.levelIndex]!.caps ? [`pit-start-${this.levelIndex}`, `pit-end-${this.levelIndex}`] : [])].every((key) => this.textures.exists(key))) return;
     this.level = LEVELS[this.levelIndex]!;
     createTextures(this);
-    this.textures.get(ENEMY_SHEET.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    createSlimeAnimations(this);
+    createEnemyAnimations(this);
 
     const worldWidth = this.level.width * TILE;
     const worldHeight = ROWS * TILE;
@@ -129,7 +125,8 @@ export class LevelScene extends Phaser.Scene {
       else if (walker.x >= max) walker.setVelocityX(-60);
       const shot = walker.getData("shot") as number | null;
       const range = this.viewport.portrait ? SHOT_RANGE_PORTRAIT : SHOT_RANGE;
-      if (shot !== null && !this.hero.isEntering) tryShoot(this, walker, this.hero, shot, range, () => this.damage(false));
+      walker.setFlipX(walker.body!.velocity.x < 0);
+      if (shot !== null && !this.hero.isEntering) tryShoot(this, walker, this.hero, shot, frameOf(LEVEL_ENEMIES[this.levelIndex]!, POSE.attack), range, () => this.damage(false));
     }
     for (const mover of this.movers) {
       const { min, max } = mover.data.values as { min: number; max: number };
@@ -293,16 +290,13 @@ export class LevelScene extends Phaser.Scene {
     if (this.starMs <= 0) this.hero.clearTint();
   }
 
-  private splat(enemy: ArcadeSprite): void {
+  /** Shows the enemy's death pose where it stood, then fades it out. */
+  private defeat(enemy: ArcadeSprite, row: number): void {
+    this.burst(enemy, 0x9b8cff);
     enemy.disableBody(false, false);
-    enemy.play("blot-splat").once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => enemy.setVisible(false));
-  }
-
-  private defeat(walker: ArcadeSprite): void {
-    this.burst(walker, 0x9b8cff);
-    walker.disableBody(false, false);
-    this.tweens.killTweensOf(walker);
-    this.tweens.add({ targets: walker, scaleY: 0.05, scaleX: walker.scaleX * 1.4, y: walker.y + walker.displayHeight / 2, alpha: 0, duration: 240, onComplete: () => walker.setVisible(false) });
+    enemy.anims.stop();
+    enemy.setFrame(row * ENEMY_SHEET.columns + POSE.die);
+    this.tweens.add({ targets: enemy, alpha: 0, delay: 500, duration: 350, onComplete: () => enemy.setVisible(false) });
     playEffect("stomp");
   }
 
@@ -338,18 +332,17 @@ export class LevelScene extends Phaser.Scene {
         this.physics.add.overlap(this.hero, spike, () => this.damage(true));
       }
     }
-    const cast = pickEnemies(this.level.walkers.length);
+    const kind = LEVEL_ENEMIES[this.levelIndex]!;
+    const shooters = pickShooters(this.level.walkers.length);
     this.walkers = this.level.walkers.map(([x, row, patrol], index) => {
-      const { frame, shot } = cast[index]!;
-      const walker = this.physics.add.sprite(x * TILE, (row + 1) * TILE - (ENEMY_SHEET.frameHeight * ENEMY_SCALE) / 2, ENEMY_SHEET.key, frame).setScale(ENEMY_SCALE);
-      (walker.body as Phaser.Physics.Arcade.Body).setAllowGravity(false).setSize(64, 44).setOffset(40, 52);
-      this.tweens.add({ targets: walker, scaleY: ENEMY_SCALE * 0.92, duration: 320, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      walker.setDataEnabled().setVelocityX(60);
-      walker.data.set({ min: walker.x - patrol * TILE, max: walker.x + patrol * TILE, shot });
+      const walker = this.physics.add.sprite(x * TILE, (row + 1) * TILE - (ENEMY_SHEET.frameHeight * kind.scale) / 2, ENEMY_SHEET.key, frameOf(kind, POSE.idle)).setScale(kind.scale);
+      (walker.body as Phaser.Physics.Arcade.Body).setAllowGravity(false).setSize(kind.body.width, kind.body.height).setOffset((ENEMY_SHEET.frameWidth - kind.body.width) / 2, ENEMY_SHEET.frameHeight - kind.body.height);
+      walker.play(`${kind.name}-walk`).setDataEnabled().setVelocityX(60);
+      walker.data.set({ min: walker.x - patrol * TILE, max: walker.x + patrol * TILE, shot: shooters.has(index) ? kind.shotTint : null });
       this.physics.add.overlap(this.hero, walker, () => {
-        if (this.starMs > 0) this.defeat(walker);
+        if (this.starMs > 0) this.defeat(walker, kind.row);
         else if (this.isStomp(walker)) {
-          this.defeat(walker);
+          this.defeat(walker, kind.row);
           this.hero.bounce();
         } else this.damage(false);
       });
@@ -365,8 +358,9 @@ export class LevelScene extends Phaser.Scene {
   private buildBoss(tileX: number, solids: Phaser.Physics.Arcade.StaticGroup): void {
     this.bossHp = BOSS_HP;
     this.goal.disableBody(true, true);
-    const boss = this.physics.add.sprite(tileX * TILE, (GROUND_ROW - 2) * TILE, "warden-idle-0").setScale(WARDEN_SCALE).play("warden-idle");
-    (boss.body as Phaser.Physics.Arcade.Body).setSize(64, 48).setOffset(8, 18);
+    const { demon } = ENEMY_KINDS;
+    const boss = this.physics.add.sprite(tileX * TILE, (GROUND_ROW - 3) * TILE, ENEMY_SHEET.key, frameOf(demon, POSE.idle)).setScale(demon.scale).play("demon-walk");
+    (boss.body as Phaser.Physics.Arcade.Body).setSize(demon.body.width, demon.body.height).setOffset((ENEMY_SHEET.frameWidth - demon.body.width) / 2, ENEMY_SHEET.frameHeight - demon.body.height);
     this.physics.add.collider(boss, solids);
     this.physics.add.overlap(this.hero, boss, () => this.hitBoss());
     this.boss = boss;
@@ -387,8 +381,14 @@ export class LevelScene extends Phaser.Scene {
     const distance = this.hero.x - boss.x;
     const speed = 60 + (BOSS_HP - this.bossHp) * 35;
     const stunned = this.time.now < this.bossSafeUntil;
-    boss.setVelocityX(!stunned && Math.abs(distance) < range - 10 ? Math.sign(distance) * speed : 0);
+    boss.setVelocityX(!stunned && Math.abs(distance) < range - 10 ? Math.sign(distance) * speed : 0).setFlipX(distance < 0);
     boss.setAlpha(stunned ? 0.5 : 1);
+    if (stunned) {
+      boss.anims.pause();
+      boss.setFrame(frameOf(ENEMY_KINDS.demon, POSE.hurt));
+    }
+    else if (boss.anims.isPaused && !boss.getData("aiming")) boss.anims.resume();
+    if (!stunned) tryShoot(this, boss, this.hero, ENEMY_KINDS.demon.shotTint, frameOf(ENEMY_KINDS.demon, POSE.attack), range, () => this.damage(false));
   }
 
   private isStomp(target: ArcadeSprite): boolean {
@@ -411,7 +411,7 @@ export class LevelScene extends Phaser.Scene {
     playEffect("bossHit");
     this.bossSafeUntil = this.time.now + INVULNERABLE_MS;
     if (this.bossHp === 0) {
-      this.splat(boss);
+      this.defeat(boss, ENEMY_KINDS.demon.row);
       this.goal.enableBody(false, this.goal.x, this.goal.y, true, true);
     }
     this.emitHud();

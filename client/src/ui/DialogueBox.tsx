@@ -20,9 +20,7 @@ export const DialogueBox = ({ scene, onDone }: { scene: SceneId; onDone: () => v
 
   return (
     <section className="dialogue" role="dialog" aria-label="Story" onClick={advance}>
-      <div className={`portrait portrait-${speaker.replace(" ", "-").toLowerCase()}`} aria-hidden="true">
-        {speaker === "Ink Warden" ? "◉◉" : ""}
-      </div>
+      <div className={`portrait portrait-${speaker.replace(" ", "-").toLowerCase()}`} aria-hidden="true" />
       <div className="speech" aria-live="polite">
         <strong>{speaker}</strong>
         <p>{text}</p>

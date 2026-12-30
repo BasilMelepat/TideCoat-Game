@@ -11,7 +11,7 @@
 .scene .layer { animation-play-state: running; }
 .scene .dock { animation-duration: 0.4s !important; }
 
-.menu-slime { position: absolute; left: var(--hero-x, 50%); bottom: calc(var(--ground) - 2px); width: calc(66 * var(--unit)); height: calc(44 * var(--unit)); margin-left: calc(-33 * var(--unit)); background: url("/enemies.webp") 0 0 / 500% 400%; image-rendering: pixelated; visibility: hidden; }
+.menu-slime { position: absolute; left: var(--hero-x, 50%); bottom: calc(var(--ground) - 2px); width: calc(130 * var(--unit)); height: calc(80 * var(--unit)); margin-left: calc(-65 * var(--unit)); background: url("/enemies.webp") 0 0 / 600% 600%; visibility: hidden; }
 .hero-button { position: absolute; z-index: 1; left: var(--hero-x, 50%); bottom: calc(var(--ground) - 2 * var(--unit)); translate: -50% 0; padding: 0; border: 0; background: none; }
 .hero-sprite { display: block; width: calc(140 * var(--unit)); height: calc(120 * var(--unit)); background: url("/hero-menu.png") 0 0 / calc(700 * var(--unit)) calc(480 * var(--unit)); }
 .pose-run .hero-sprite { background-position-y: calc(-240 * var(--unit)); animation: frames 0.38s steps(5) infinite; }

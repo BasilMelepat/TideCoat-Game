@@ -1,5 +1,5 @@
 export type Effect = "jump" | "shard" | "stomp" | "hurt" | "checkpoint" | "bossHit" | "win" | "lose" | "heal" | "power";
-export type Track = "menu" | 0 | 1 | 2;
+export type Track = "menu" | 0 | 1 | 2 | 3 | 4;
 export type Channel = "music" | "sfx";
 export type AudioSettings = Record<Channel, boolean>;
 
@@ -46,6 +46,16 @@ const SONGS: Record<Track, Song> = {
     bpm: 142,
     roots: [40, 40, 41, 39],
     melody: [76, _, 79, 76, 83, _, 82, _, 76, _, 79, 76, 84, _, 83, _, 77, _, 81, 77, 84, _, 81, _, 75, 78, 81, 84, 87, _, 83, _],
+  },
+  3: {
+    bpm: 132,
+    roots: [45, 43, 41, 40],
+    melody: [69, _, 72, 76, _, 72, 69, _, 67, _, 71, 74, _, 71, 67, _, 65, _, 69, 72, _, 77, 76, 72, 71, _, 76, 71, 68, _, 71, 76],
+  },
+  4: {
+    bpm: 156,
+    roots: [38, 38, 39, 37],
+    melody: [74, _, 77, 74, 81, _, 80, _, 74, _, 77, 74, 82, _, 81, _, 75, _, 79, 75, 82, 79, _, 75, 73, 76, 80, 85, 80, _, 76, 73],
   },
 };
 

@@ -146,7 +146,7 @@ export const GameView = ({ level, onWin, onExit, onRetry, onNext }: Props) => {
       <header className="hud">
         <span aria-label={`${hud.hearts} hearts`}>{"♥".repeat(Math.max(0, hud.hearts))}</span>
         <span aria-label={`${hud.shards} of ${definition.shards.length} coins`}><i className="coin-icon" />{hud.shards}/{definition.shards.length}</span>
-        {hud.bossHp !== null && <span>Warden {"●".repeat(hud.bossHp)}</span>}
+        {hud.bossHp !== null && <span>Demon {"●".repeat(hud.bossHp)}</span>}
         <div className="hud-actions">
           <AudioToggles />
           {(status === "playing" || status === "paused") && <button onClick={togglePause}>{status === "paused" ? "▶" : "Ⅱ"}</button>}

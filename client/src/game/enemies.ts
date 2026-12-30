@@ -1,30 +1,42 @@
 import Phaser from "phaser";
 
-export const ENEMY_SHEET = { key: "enemies", url: "/enemies.webp", columns: 5, rows: 4, frameWidth: 144, frameHeight: 96 } as const;
+export const ENEMY_SHEET = { key: "enemies", url: "/enemies.webp", columns: 6, rows: 6, frameWidth: 208, frameHeight: 128 } as const;
 
-/** Sheet frames that can shoot, mapped to their shot colour. */
-const SHOT_TINTS: ReadonlyMap<number, number> = new Map([
-  [0, 0xff9de2],
-  [4, 0xa6ff5c],
-  [10, 0xc9b3ff],
-  [17, 0xff5a4a],
-  [19, 0x6ea8ff],
-]);
+/** Column of each pose within an enemy's row. */
+export const POSE = { idle: 0, walk1: 1, walk2: 2, attack: 3, hurt: 4, die: 5 } as const;
 
 export interface EnemyKind {
-  frame: number;
-  shot: number | null;
+  name: string;
+  /** Sheet row. */
+  row: number;
+  scale: number;
+  /** Hit box in frame pixels, centred and resting on the frame bottom. */
+  body: { width: number; height: number };
+  shotTint: number;
 }
 
-const frames = Array.from({ length: ENEMY_SHEET.columns * ENEMY_SHEET.rows }, (_, frame) => frame);
+export const ENEMY_KINDS = {
+  slime: { name: "slime", row: 0, scale: 0.7, body: { width: 80, height: 54 }, shotTint: 0xa6ff5c },
+  goblin: { name: "goblin", row: 1, scale: 0.6, body: { width: 56, height: 92 }, shotTint: 0xb87a3d },
+  skeleton: { name: "skeleton", row: 2, scale: 0.62, body: { width: 52, height: 92 }, shotTint: 0xe8dcc0 },
+  orc: { name: "orc", row: 3, scale: 0.65, body: { width: 96, height: 98 }, shotTint: 0xcfd6dd },
+  ghost: { name: "ghost", row: 4, scale: 0.65, body: { width: 58, height: 76 }, shotTint: 0x6ec8ff },
+  demon: { name: "demon", row: 5, scale: 1, body: { width: 100, height: 100 }, shotTint: 0xff7a2a },
+} as const satisfies Record<string, EnemyKind>;
 
-/** A random, non-repeating cast: a third shoot, and the first enemy of a level never does. */
-export const pickEnemies = (count: number): EnemyKind[] => {
-  const shooters = Phaser.Utils.Array.Shuffle(frames.filter((frame) => SHOT_TINTS.has(frame)));
-  const others = Phaser.Utils.Array.Shuffle(frames.filter((frame) => !SHOT_TINTS.has(frame)));
-  const armed = new Set(Phaser.Utils.Array.Shuffle(Array.from({ length: count - 1 }, (_, i) => i + 1)).slice(0, Math.ceil(count / 3)));
-  return Array.from({ length: count }, (_, index) => {
-    const frame = (armed.has(index) ? shooters : others).pop()!;
-    return { frame, shot: SHOT_TINTS.get(frame) ?? null };
-  });
+/** Enemy of each level, indexed like LEVELS. */
+export const LEVEL_ENEMIES: readonly EnemyKind[] = [ENEMY_KINDS.slime, ENEMY_KINDS.goblin, ENEMY_KINDS.skeleton, ENEMY_KINDS.orc, ENEMY_KINDS.ghost];
+
+export const frameOf = ({ row }: EnemyKind, pose: number): number => row * ENEMY_SHEET.columns + pose;
+
+export const createEnemyAnimations = (scene: Phaser.Scene): void => {
+  for (const kind of Object.values(ENEMY_KINDS)) {
+    const key = `${kind.name}-walk`;
+    if (scene.anims.exists(key)) continue;
+    scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(ENEMY_SHEET.key, { frames: [frameOf(kind, POSE.walk1), frameOf(kind, POSE.walk2)] }), frameRate: 5, repeat: -1 });
+  }
 };
+
+/** Indices of a third of the enemies, never the first, that shoot. */
+export const pickShooters = (count: number): Set<number> =>
+  new Set(Phaser.Utils.Array.Shuffle(Array.from({ length: Math.max(0, count - 1) }, (_, index) => index + 1)).slice(0, Math.ceil(count / 3)));
