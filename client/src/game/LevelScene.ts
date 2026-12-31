@@ -249,7 +249,7 @@ export class LevelScene extends Phaser.Scene {
   private paintGapEdges(depth: number): void {
     const spans = [...this.level.ground].sort(([a], [b]) => a - b);
     const edge = (kind: "start" | "end", x: number): void => {
-      const cap = this.add.image(x, GROUND_ROW * TILE, `pit-${kind}-${this.levelIndex}`).setOrigin(kind === "start" ? 1 : 0, 0).setDepth(1);
+      const cap = this.add.image(x, GROUND_ROW * TILE, `pit-${kind}-${this.levelIndex}`).setOrigin(kind === "start" ? 0 : 1, 0).setDepth(1);
       cap.setScale(depth / cap.height);
     };
     spans.slice(1).forEach(([start], index) => {

@@ -48,7 +48,7 @@ export const LEVELS: readonly Level[] = [
     goalX: 96,
   },
   {
-    name: "Slate Rooftops",
+    name: "Wreckers' Cove",
     width: 120,
     sky: [0x2a1b3d, 0xb4596a],
     ground: [[0, 14], [18, 8], [30, 10], [50, 12], [66, 6], [86, 10], [100, 20]],
