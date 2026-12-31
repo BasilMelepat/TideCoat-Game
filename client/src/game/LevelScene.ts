@@ -4,6 +4,7 @@ import { MAX_HEARTS, type Run } from "../../../shared/rules";
 import { playEffect } from "./audio";
 import { CLIMB_SHEET, type ClimbEdge, Hero, HERO_FOOT_OFFSET } from "./Hero";
 import { BACKDROPS, loadBackdrop } from "./backdrops";
+import { tryMelee } from "./melee";
 import { createEnemyAnimations, ENEMY_KINDS, ENEMY_SHEET, frameOf, LEVEL_ENEMIES, pickShooters, POSE } from "./enemies";
 import { tryShoot } from "./shooting";
 import { createNightSky } from "./sky";
@@ -125,7 +126,8 @@ export class LevelScene extends Phaser.Scene {
       else if (walker.x >= max) walker.setVelocityX(-60);
       const shot = walker.getData("shot") as number | null;
       const range = this.viewport.portrait ? SHOT_RANGE_PORTRAIT : SHOT_RANGE;
-      walker.setFlipX(walker.body!.velocity.x < 0);
+      if (!walker.getData("aiming")) walker.setFlipX(walker.body!.velocity.x < 0);
+      if (!this.hero.isEntering && !this.hero.isClimbing) tryMelee(this, walker, this.hero, frameOf(LEVEL_ENEMIES[this.levelIndex]!, POSE.attack), () => this.damage(false));
       if (shot !== null && !this.hero.isEntering) tryShoot(this, walker, this.hero, shot, frameOf(LEVEL_ENEMIES[this.levelIndex]!, POSE.attack), range, () => this.damage(false));
     }
     for (const mover of this.movers) {
@@ -249,7 +251,7 @@ export class LevelScene extends Phaser.Scene {
   private paintGapEdges(depth: number): void {
     const spans = [...this.level.ground].sort(([a], [b]) => a - b);
     const edge = (kind: "start" | "end", x: number): void => {
-      const cap = this.add.image(x, GROUND_ROW * TILE, `pit-${kind}-${this.levelIndex}`).setOrigin(kind === "start" ? 0 : 1, 0).setDepth(1);
+      const cap = this.add.image(x, GROUND_ROW * TILE, `pit-${kind}-${this.levelIndex}`).setOrigin(kind === "start" ? 1 : 0, 0).setDepth(1);
       cap.setScale(depth / cap.height);
     };
     spans.slice(1).forEach(([start], index) => {
@@ -381,13 +383,14 @@ export class LevelScene extends Phaser.Scene {
     const distance = this.hero.x - boss.x;
     const speed = 60 + (BOSS_HP - this.bossHp) * 35;
     const stunned = this.time.now < this.bossSafeUntil;
-    boss.setVelocityX(!stunned && Math.abs(distance) < range - 10 ? Math.sign(distance) * speed : 0).setFlipX(distance < 0);
+    boss.setVelocityX(!stunned && !boss.getData("aiming") && Math.abs(distance) < range - 10 ? Math.sign(distance) * speed : 0).setFlipX(distance < 0);
     boss.setAlpha(stunned ? 0.5 : 1);
     if (stunned) {
       boss.anims.pause();
       boss.setFrame(frameOf(ENEMY_KINDS.demon, POSE.hurt));
     }
     else if (boss.anims.isPaused && !boss.getData("aiming")) boss.anims.resume();
+    if (!stunned) tryMelee(this, boss, this.hero, frameOf(ENEMY_KINDS.demon, POSE.attack), () => this.damage(false));
     if (!stunned) tryShoot(this, boss, this.hero, ENEMY_KINDS.demon.shotTint, frameOf(ENEMY_KINDS.demon, POSE.attack), range, () => this.damage(false));
   }
 
